@@ -1,0 +1,132 @@
+@import "tailwindcss";
+body {
+  background: #f4f6fa;
+  color: #172640;
+  font: 15px/1.55 system-ui;
+}
+main {
+  max-width: 1100px;
+  margin: auto;
+  padding: 24px 5% 70px;
+}
+header {
+  padding-bottom: 20px;
+  border-bottom: 1px solid #dae1eb;
+  font-size: 19px;
+}
+i {
+  width: 32px;
+  height: 32px;
+  background: conic-gradient(#3ae3c4, #152c52 30%);
+  border-radius: 50%;
+  border: 4px double white;
+  outline: 2px solid #152c52;
+}
+h1 {
+  font-size: clamp(30px, 5vw, 44px);
+  letter-spacing: -0.045em;
+  font-weight: 700;
+  margin-top: 36px;
+}
+p,
+span {
+  color: #57657b;
+}
+form,
+section {
+  margin-top: 24px;
+  border-radius: 16px;
+  padding: 24px;
+  background: white;
+  border: 1px solid #dfe5ef;
+}
+label,
+button,
+small {
+  font-size: 13px;
+  font-weight: 600;
+}
+input,
+button {
+  border-radius: 8px;
+  padding: 10px 12px;
+  height: 43px;
+}
+input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #cad4df;
+  font-size: 14px;
+  font-weight: 400;
+}
+label input,
+label button {
+  margin-top: 7px;
+}
+button {
+  cursor: pointer;
+  color: #2357b9;
+  background: #edf3ff;
+  white-space: nowrap;
+}
+label button {
+  margin-left: 5px;
+}
+.primary {
+  color: white;
+  background: #2256c7;
+  padding-inline: 20px;
+}
+button:hover {
+  filter: brightness(0.94);
+}
+small {
+  color: #285ac0;
+  letter-spacing: 0.09em;
+  font-size: 11px;
+}
+h2 {
+  font-size: 21px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+h2 span {
+  font: 14px monospace;
+}
+.row {
+  display: grid;
+  grid-template-columns: 1fr 80px 60px 60px;
+  gap: 6px;
+  border-top: 1px solid #edf0f6;
+  padding: 12px 0;
+  font-size: 14px;
+}
+a {
+  overflow-wrap: anywhere;
+}
+a:hover {
+  text-decoration: underline;
+  color: #2256c7;
+}
+code {
+  text-align: right;
+}
+@media (max-width: 640px) {
+  form,
+  section {
+    padding: 15px;
+  }
+  .row {
+    grid-template-columns: 1fr auto auto;
+  }
+  .row a {
+    grid-column: 1/-1;
+  }
+  h2 span {
+    display: block;
+  }
+  header {
+    font-size: 16px;
+  }
+}
