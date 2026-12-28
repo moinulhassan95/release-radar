@@ -27,7 +27,7 @@ export async function github<T>(repo: string, path: string): Promise<T> {
     { signal: AbortSignal.timeout(20000) },
   );
   if ([403, 429].includes(response.status))
-    throw Error("GitHub limited access. Try the sample or retry later.");
+    throw Error("GitHub limited access. Please retry later.");
   if (response.status === 404)
     throw Error("Check the public repository name and version references.");
   if (!response.ok)

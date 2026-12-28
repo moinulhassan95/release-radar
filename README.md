@@ -10,7 +10,7 @@ Release Radar compares two versions of a public GitHub repository and suggests r
 2. Select **Load tags** or **Load commits** and choose the earlier and later versions. Use **Enter manually** to mix a tag and a commit ID.
 3. Select **Compare**, then expand a feature area to inspect the suggested test and supporting code. Select a filename to open it on GitHub.
 
-Select **Try demo** to explore a [React Native example](https://github.com/moinulhassan95/release-radar-demo) with TypeScript, Swift, and Kotlin changes.
+The site opens with a live comparison of v1.0.0 and v1.7.0 of the [React Native demo](https://github.com/moinulhassan95/release-radar-demo) with TypeScript, Swift, and Kotlin changes.
 
 ## Read the report
 

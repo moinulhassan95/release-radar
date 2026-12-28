@@ -1,6 +1,5 @@
 import { expect, test } from "vitest";
 import { areaNames, classify, groupFiles } from "./areas";
-import sample from "./sample.json";
 
 test.each([
   ["app/build.gradle.kts", "Build and dependencies"],
@@ -27,13 +26,15 @@ test.each([
   expect(classify({ filename: path }).map(({ rule }) => rule.name)).toContain(area);
 });
 
-test("all sample paths remain visible", () => {
-  const groups = groupFiles(sample);
+test("all changed paths remain visible", () => {
+  const files = ["Api.kt", "HTTPClient.swift", "Unknown.ts", "README.md"]
+    .map((filename) => ({ filename }));
+  const groups = groupFiles(files);
   expect(groups.get("Networking")?.files).toHaveLength(2);
   const entries = [...groups.values()];
   expect(entries.every((entry) => entry.check.length > 0)).toBe(true);
   expect([...new Set(entries.flatMap((entry) => entry.files.map((file) => file.filename)))].sort()).toEqual(
-    sample.map((file) => file.filename).sort(),
+    files.map((file) => file.filename).sort(),
   );
   expect(groupFiles([]).size).toBe(0);
 });

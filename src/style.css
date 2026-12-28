@@ -258,14 +258,6 @@ details ul {
   color: #804900;
   background: #fff2d8;
 }
-.demo-actions {
-  display: flex;
-  gap: 8px;
-}
-.demo-actions button:first-child {
-  background: #2256c7;
-  color: white;
-}
 .analysis {
   margin-bottom: 12px;
   padding: 12px 14px;
@@ -283,11 +275,5 @@ details ul {
   header {
     flex-wrap: wrap;
     gap: 14px;
-  }
-  .demo-actions {
-    width: 100%;
-  }
-  .demo-actions button {
-    flex: 1;
   }
 }

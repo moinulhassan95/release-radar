@@ -3,19 +3,20 @@ import { createRoot } from "react-dom/client";
 import { comparison, github, repository } from "./github";
 import { areaNames, groupFiles } from "./areas";
 import { contextFiles, loadSources, type Progress } from "./context";
-import files from "./sample.json";
 import "./style.css";
 
-type ChangedFile = (typeof files)[number] & { patch?: string };
+type ChangedFile = {
+  filename: string;
+  status: string;
+  additions: number;
+  deletions: number;
+  blob_url: string;
+  patch?: string;
+};
 
 const demo = { repo: "moinulhassan95/release-radar-demo", base: "v1.0.0", head: "v1.7.0" };
 
-const sample = {
-  repo: "Alamofire/Alamofire",
-  base: "5.9.0",
-  head: "5.9.1",
-  files: files as ChangedFile[],
-};
+type Report = typeof demo & { files: ChangedFile[] };
 
 type Choice = { value: string; label: string };
 type Mode = "tags" | "commits" | "manual";
@@ -46,12 +47,12 @@ function openArea(name: string) {
 }
 
 function App() {
-  const [input, setInput] = useState(sample.repo);
-  const [base, setBase] = useState(sample.base);
-  const [head, setHead] = useState(sample.head);
+  const [input, setInput] = useState(demo.repo);
+  const [base, setBase] = useState(demo.base);
+  const [head, setHead] = useState(demo.head);
   const [choices, setChoices] = useState<Choice[]>([]);
   const [mode, setMode] = useState<Mode>("manual");
-  const [report, setReport] = useState(sample);
+  const [report, setReport] = useState<Report>();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState("");
@@ -107,10 +108,14 @@ function App() {
     }
   }
 
-  const [context, setContext] = useState<Progress & { report: typeof sample }>();
-  const candidates = useMemo(() => report === sample ? [] : contextFiles(report.files), [report]);
   useEffect(() => {
-    if (!candidates.length) return;
+    void run("demo");
+  }, []);
+
+  const [context, setContext] = useState<Progress & { report: Report }>();
+  const candidates = useMemo(() => report ? contextFiles(report.files) : [], [report]);
+  useEffect(() => {
+    if (!report || !candidates.length) return;
     const controller = new AbortController();
     loadSources(report.repo, report.files, controller.signal, (progress) => {
       if (!controller.signal.aborted) setContext({ report, ...progress });
@@ -122,9 +127,9 @@ function App() {
   const loaded = candidates.filter((file) => sources?.has(file.filename)).length;
   const checked = Math.min(progress?.checked ?? 0, candidates.length);
   const dependencies = (progress?.total ?? candidates.length) - candidates.length;
-  const groups = useMemo(() => groupFiles(report.files, sources), [report, sources]);
-  const patchCount = report.files.filter((file) => file.patch).length;
-  const visible = report.files.filter((f) =>
+  const groups = useMemo(() => groupFiles(report?.files ?? [], sources), [report, sources]);
+  const patchCount = (report?.files ?? []).filter((file) => file.patch).length;
+  const visible = (report?.files ?? []).filter((f) =>
     f.filename.toLowerCase().includes(filter.toLowerCase()),
   );
   return (
@@ -134,23 +139,15 @@ function App() {
           <i />
           Release Radar
         </strong>
-        <div className="demo-actions">
-          <button disabled={busy} onClick={() => run("demo")}>Try demo</button>
-          <button
-            disabled={busy}
-            onClick={() => {
-              setReport(sample);
-              setFilter("");
-              setMessage("");
-            }}
-          >
-            View sample ↗
-          </button>
-        </div>
+        {(input !== demo.repo || base !== demo.base || head !== demo.head) && (
+          <button disabled={busy} onClick={() => run("demo")}>Reset demo</button>
+        )}
       </header>
       <h1>Compare releases</h1>
       <p>
-        Choose tags or recent commits from a public GitHub repository.
+        {input === demo.repo
+          ? "Explore the Release Radar demo below, or enter another public GitHub repository."
+          : "Choose two tags or commits to see what changed and what to test."}
       </p>
       <form
         onSubmit={(e) => {
@@ -213,12 +210,10 @@ function App() {
             <button className="primary">{busy ? "Loading…" : "Compare →"}</button>
           </div>
         </fieldset>
-        <p role="status">{message}</p>
+        <p role="status">{busy && !report ? "Loading comparison…" : message}</p>
       </form>
-      <section>
-        <small>
-          {report === sample ? "SAMPLE · FIRST 9 FILES" : "GITHUB COMPARISON"}
-        </small>
+      {report && <section>
+        <small>{report.repo === demo.repo ? "DEMO COMPARISON" : "GITHUB COMPARISON"}</small>
         <h2>
           {report.repo}{" "}
           <span>
@@ -238,10 +233,8 @@ function App() {
         {groups.size > 0 && (
           <div className="checks">
             <h3>Feature classification &amp; regression tests</h3>
-            <p>{report === sample
-                ? "This sample uses file paths only. Compare live versions to check code changes."
-                : `GitHub supplied diffs for ${patchCount} of ${report.files.length} files.`}
-              {" "}A file can affect several areas. Expand an area to see why it matched.</p>
+            <p>GitHub supplied diffs for {patchCount} of {report.files.length} files.{" "}
+              A file can affect several areas. Expand an area to see why it matched.</p>
             {candidates.length > 0 && (
               <div className="analysis" role="status">
                 <strong>{progress?.complete ? "Analysis complete" : "Checking source and dependencies"}</strong>
@@ -340,7 +333,7 @@ function App() {
             <code className="text-rose-700">−{f.deletions}</code>
           </div>
         ))}
-      </section>
+      </section>}
     </main>
   );
 }

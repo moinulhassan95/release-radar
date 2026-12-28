@@ -24,4 +24,4 @@ The initial report uses diffs and paths. The browser then checks every eligible 
 
 Source requests run four at a time with a 12-second timeout per request. The browser skips files over 350 KB when the size is known, or over 350,000 characters. It indexes unique type declarations and follows one level of calls, trying up to six additional files in the same directory. The progress panel reports these lookups separately. GitHub’s 300-file comparison limit still applies.
 
-This is pattern matching. Overloads, unrecognized wrappers, duplicate class names, older deleted code and incomplete patches can cause missed or incorrect matches. It does not resolve the full build graph. Files without downloaded source still use available diffs and paths. The bundled sample uses paths only.
+This is pattern matching. Overloads, unrecognized wrappers, duplicate class names, older deleted code and incomplete patches can cause missed or incorrect matches. It does not resolve the full build graph. Files without downloaded source still use available diffs and paths.
