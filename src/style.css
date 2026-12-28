@@ -47,12 +47,14 @@ small {
   font-weight: 600;
 }
 input,
+select,
 button {
   border-radius: 8px;
   padding: 10px 12px;
   height: 43px;
 }
-input {
+input,
+select {
   display: block;
   width: 100%;
   min-width: 0;
@@ -61,7 +63,7 @@ input {
   font-weight: 400;
 }
 label input,
-label button {
+select {
   margin-top: 7px;
 }
 button {
@@ -70,8 +72,26 @@ button {
   background: #edf3ff;
   white-space: nowrap;
 }
-label button {
-  margin-left: 5px;
+.sources {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.sources button[aria-pressed="true"] {
+  background: #172640;
+  color: white;
+}
+select {
+  text-overflow: ellipsis;
+}
+[role="status"]:not(:empty) {
+  margin-top: 12px;
+}
+.catalog ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 4px;
 }
 .primary {
   color: white;

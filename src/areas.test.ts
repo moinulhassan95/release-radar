@@ -3,6 +3,14 @@ import { classify, groupFiles } from "./areas";
 import sample from "./sample.json";
 
 test.each([
+  ["app/build.gradle.kts", "Build and dependencies"],
+  ["app/src/androidTest/java/LoginFlow.kt", "Automated tests"],
+  ["app/src/main/res/layout/activity_main.xml", "User interface"],
+  ["app/MainActivity.kt", "User interface"],
+  ["app/FeedScreen.kt", "User interface"],
+  ["app/LoginActivity.java", "Authentication"],
+  ["data/ArticleDao.kt", "Data storage"],
+  ["networking/RetrofitClient.kt", "Networking"],
   ["src/LoginForm.tsx", "Authentication"],
   ["checkout/cart.ts", "Payments and checkout"],
   ["src/HTTPHeaders.swift", "Networking"],

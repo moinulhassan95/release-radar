@@ -16,7 +16,7 @@ Help QA teams turn a GitHub comparison into a focused regression test plan.
 | Action | Expected result |
 | --- | --- |
 | Open the site | The sample lists nine files. |
-| Load tags for Alamofire/Alamofire | The version fields offer tag suggestions. |
+| Load tags for Alamofire/Alamofire | From and To show tag menus. |
 | Compare 5.9.0 to 5.9.1 | The report shows 300 files and a limit warning. |
 | Filter by PODSPEC | Only Alamofire.podspec remains. Report totals stay unchanged. |
 | Open the filename | GitHub opens the corresponding file. |
@@ -33,7 +33,9 @@ Help QA teams turn a GitHub comparison into a focused regression test plan.
 
 ### Try a commit comparison
 
-In Alamofire/Alamofire, skip Load tags and paste these IDs directly.
+Enter `android/nowinandroid`, choose **Load commits**, select an older From commit and a newer To commit, then compare. Open **All classification categories** to check the counts. Expand a matched area to review its test and files.
+
+In Alamofire/Alamofire, choose **Enter manually** and paste these IDs directly.
 
 - From `723fa5a6c65812aec4a0d7cc432ee198883b6e00`
 - To `f455c2975872ccd2d9c81594c658af65716e9b9a`

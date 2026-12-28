@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { comparison, github, repository } from "./github";
-import { groupFiles } from "./areas";
+import { areaNames, groupFiles } from "./areas";
 import files from "./sample.json";
 import "./style.css";
 
@@ -12,32 +12,58 @@ const sample = {
   files,
 };
 
+type Choice = { value: string; label: string };
+type Mode = "tags" | "commits" | "manual";
+
+async function loadChoices(repo: string, mode: "tags" | "commits") {
+  if (mode === "tags") {
+    const tags = await github<{ name: string }[]>(repo, "tags?per_page=100");
+    return tags.map(({ name }) => ({ value: name, label: name }));
+  }
+  type Commit = { sha: string; commit: { message: string } };
+  const commits = await github<Commit[]>(repo, "commits?per_page=50");
+  return commits.map(({ sha, commit }) => ({
+    value: sha,
+    label: sha.slice(0, 8) + " · " + commit.message.split("\n")[0].slice(0, 90),
+  }));
+}
+
 function App() {
   const [input, setInput] = useState(sample.repo);
   const [base, setBase] = useState(sample.base);
   const [head, setHead] = useState(sample.head);
-  const [tags, setTags] = useState<string[]>([]);
+  const [choices, setChoices] = useState<Choice[]>([]);
+  const [mode, setMode] = useState<Mode>("manual");
   const [report, setReport] = useState(sample);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState("");
 
-  async function run(loadTags: boolean) {
+  function useManualEntry() {
+    setMode("manual");
+    setChoices([]);
+    setMessage("");
+  }
+
+  async function run(source?: "tags" | "commits") {
     setBusy(true);
     setMessage("");
     try {
       const repo = repository(input);
-      if (loadTags) {
-        const data = await github<{ name: string }[]>(
-          repo,
-          "tags?per_page=100",
-        );
-        setTags(data.map((tag) => tag.name));
-        setMessage(
-          data.length
-            ? "Choose a tag in either version field or type a commit ID."
-            : "No tags found. Enter commit IDs.",
-        );
+      if (source) {
+        const options = await loadChoices(repo, source);
+        if (options.length < 2) {
+          useManualEntry();
+          setMessage("Fewer than two " + source + " found. Try another source or enter references.");
+          return;
+        }
+        setChoices(options);
+        setMode(source);
+        setBase(options[1].value);
+        setHead(options[0].value);
+        setMessage(source === "commits"
+          ? "Recent commits on the default branch, newest first."
+          : "Choose two tags from the repository.");
       } else {
         const data = await github<{ files?: typeof files }>(
           repo,
@@ -80,63 +106,68 @@ function App() {
       </header>
       <h1>Compare releases</h1>
       <p>
-        Enter two tags, two commit IDs, or one of each. You can skip Load tags.
+        Choose tags or recent commits from a public GitHub repository.
       </p>
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          run(false);
+          run();
         }}
       >
-        <fieldset
-          disabled={busy}
-          className="grid gap-3 md:grid-cols-[2fr_1fr_1fr_auto] items-end"
-        >
+        <fieldset disabled={busy}>
           <label>
             GitHub repository
-            <div className="flex">
-              <input
-                required
-                placeholder="owner/repository"
-                value={input}
-                onChange={(e) => {
-                  setInput(e.target.value);
-                  setTags([]);
-                  setBase("");
-                  setHead("");
-                }}
-              />
-              <button type="button" onClick={() => run(true)}>
-                Load tags
-              </button>
-            </div>
-          </label>
-          <label>
-            From
             <input
               required
-              placeholder="Tag or commit ID"
-              list="tags"
-              value={base}
-              onChange={(e) => setBase(e.target.value)}
+              placeholder="owner/repository"
+              value={input}
+              onChange={(e) => {
+                setInput(e.target.value);
+                useManualEntry();
+                setBase("");
+                setHead("");
+              }}
             />
           </label>
-          <label>
-            To
-            <input
-              required
-              placeholder="Tag or commit ID"
-              list="tags"
-              value={head}
-              onChange={(e) => setHead(e.target.value)}
-            />
-          </label>
-          <datalist id="tags">
-            {tags.map((t) => (
-              <option key={t} value={t} />
-            ))}
-          </datalist>
-          <button className="primary">{busy ? "Loading…" : "Compare →"}</button>
+          <div className="sources" role="group" aria-label="Compare by">
+            <button type="button" aria-pressed={mode === "tags"} onClick={() => run("tags")}>
+              Load tags
+            </button>
+            <button type="button" aria-pressed={mode === "commits"} onClick={() => run("commits")}>
+              Load commits
+            </button>
+            <button type="button" aria-pressed={mode === "manual"} onClick={useManualEntry}>
+              Enter manually
+            </button>
+          </div>
+          <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto] items-end">
+            {["From", "To"].map((label, index) => {
+              const value = index === 0 ? base : head;
+              const update = index === 0 ? setBase : setHead;
+              return (
+                <label key={label} className="min-w-0">
+                  {label}
+                  {mode === "manual" ? (
+                    <input
+                      required
+                      placeholder="Tag or commit ID"
+                      value={value}
+                      onChange={(e) => update(e.target.value)}
+                    />
+                  ) : (
+                    <select value={value} onChange={(e) => update(e.target.value)}>
+                      {choices.map((choice) => (
+                        <option key={choice.value} value={choice.value}>
+                          {choice.label}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </label>
+              );
+            })}
+            <button className="primary">{busy ? "Loading…" : "Compare →"}</button>
+          </div>
         </fieldset>
         <p role="status">{message}</p>
       </form>
@@ -157,8 +188,17 @@ function App() {
         )}
         {groups.size > 0 && (
           <div className="checks">
-            <h3>Suggested regression tests</h3>
-            <p>Areas are inferred from file paths. Expand an area to see its files.</p>
+            <h3>Feature classification &amp; regression tests</h3>
+            <p>Expand an area to see its suggested test and matching file paths.</p>
+            <details className="catalog">
+              <summary>All classification categories</summary>
+              <p>Each file gets the first matching category based on its path.</p>
+              <ol>
+                {areaNames.map((name) => (
+                  <li key={name}>{name} · {groups.get(name)?.paths.length ?? 0}</li>
+                ))}
+              </ol>
+            </details>
             {[...groups].map(([name, group]) => (
               <details key={name}>
                 <summary>
