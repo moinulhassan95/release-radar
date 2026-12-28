@@ -45,6 +45,17 @@ In Alamofire/Alamofire, choose **Enter manually** and paste these IDs directly.
 
 Compare and check for the same 300-file limit as the tag example. Select View sample and expand Networking. The check covers headers, methods and timeouts, with HTTPHeaders.swift and HTTPMethod.swift as evidence.
 
+## Day 2.5 — Coverage and evaluation · Complete
+
+- [x] Replace the 20-file cutoff with progressive source analysis in batches.
+- [x] Display analysis progress, completed downloads and unavailable files.
+- [x] Publish the [React Native demo](https://github.com/moinulhassan95/release-radar-demo) with a descriptive About section.
+- [x] Implement controlled TypeScript, Swift and Kotlin changes.
+- [x] Create a baseline and seven tagged feature commits under the personal Git identity.
+- [x] Document expected classifications for each adjacent release pair.
+- [x] Add Try demo and verify it on GitHub Pages.
+- [x] Record a [reproducible precision, recall and exact-match baseline](README.md#day-25-demo-and-baseline) before AI analysis.
+
 ## Day 3 — Local analysis and JSON export · Planned
 
 - [ ] Add an optional local OpenAI CLI using the developer’s own key.

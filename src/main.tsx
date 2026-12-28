@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { comparison, github, repository } from "./github";
 import { areaNames, groupFiles } from "./areas";
-import { contextFiles, loadSources, type Sources } from "./context";
+import { contextFiles, loadSources, type Progress } from "./context";
 import files from "./sample.json";
 import "./style.css";
 
 type ChangedFile = (typeof files)[number] & { patch?: string };
+
+const demo = { repo: "moinulhassan95/release-radar-demo", base: "v1.0.0", head: "v1.7.0" };
 
 const sample = {
   repo: "Alamofire/Alamofire",
@@ -60,12 +62,13 @@ function App() {
     setMessage("");
   }
 
-  async function run(source?: "tags" | "commits") {
+  async function run(source?: "tags" | "commits" | "demo") {
     setBusy(true);
     setMessage("");
     try {
-      const repo = repository(input);
-      if (source) {
+      const selection = source === "demo" ? demo : { repo: input, base, head };
+      const repo = repository(selection.repo);
+      if (source === "tags" || source === "commits") {
         const options = await loadChoices(repo, source);
         if (options.length < 2) {
           useManualEntry();
@@ -80,6 +83,13 @@ function App() {
           ? "Recent commits on the default branch, newest first."
           : "Choose two tags from the repository.");
       } else {
+        const { base, head } = selection;
+        if (source === "demo") {
+          useManualEntry();
+          setInput(repo);
+          setBase(base);
+          setHead(head);
+        }
         const data = await github<{ files?: ChangedFile[] }>(
           repo,
           "compare/" + comparison(base, head),
@@ -97,18 +107,21 @@ function App() {
     }
   }
 
-  const [context, setContext] = useState<{ report: typeof sample; sources: Sources }>();
+  const [context, setContext] = useState<Progress & { report: typeof sample }>();
   const candidates = useMemo(() => report === sample ? [] : contextFiles(report.files), [report]);
   useEffect(() => {
     if (!candidates.length) return;
     const controller = new AbortController();
-    loadSources(report.repo, report.files, controller.signal).then((sources) => {
-      if (!controller.signal.aborted) setContext({ report, sources });
+    loadSources(report.repo, report.files, controller.signal, (progress) => {
+      if (!controller.signal.aborted) setContext({ report, ...progress });
     });
     return () => controller.abort();
   }, [report, candidates]);
-  const sources = context?.report === report ? context.sources : undefined;
+  const progress = context?.report === report ? context : undefined;
+  const sources = progress?.sources;
   const loaded = candidates.filter((file) => sources?.has(file.filename)).length;
+  const checked = Math.min(progress?.checked ?? 0, candidates.length);
+  const dependencies = (progress?.total ?? candidates.length) - candidates.length;
   const groups = useMemo(() => groupFiles(report.files, sources), [report, sources]);
   const patchCount = report.files.filter((file) => file.patch).length;
   const visible = report.files.filter((f) =>
@@ -121,16 +134,19 @@ function App() {
           <i />
           Release Radar
         </strong>
-        <button
-          disabled={busy}
-          onClick={() => {
-            setReport(sample);
-            setFilter("");
-            setMessage("");
-          }}
-        >
-          View sample ↗
-        </button>
+        <div className="demo-actions">
+          <button disabled={busy} onClick={() => run("demo")}>Try demo</button>
+          <button
+            disabled={busy}
+            onClick={() => {
+              setReport(sample);
+              setFilter("");
+              setMessage("");
+            }}
+          >
+            View sample ↗
+          </button>
+        </div>
       </header>
       <h1>Compare releases</h1>
       <p>
@@ -209,6 +225,11 @@ function App() {
             {report.base} → {report.head}
           </span>
         </h2>
+        {report.repo === demo.repo && (
+          <p>Compare adjacent tags to isolate a feature.{" "}
+            <a className="underline" href="https://github.com/moinulhassan95/release-radar-demo#expected-results" target="_blank" rel="noreferrer">Expected results ↗</a>
+          </p>
+        )}
         {report.files.length >= 300 && (
           <p className="text-amber-800">
             GitHub returned its 300-file limit. Totals may be incomplete.
@@ -222,13 +243,17 @@ function App() {
                 : `GitHub supplied diffs for ${patchCount} of ${report.files.length} files.`}
               {" "}A file can affect several areas. Expand an area to see why it matched.</p>
             {candidates.length > 0 && (
-              <p role="status">
-                {sources
-                  ? `Read source for ${loaded} of ${candidates.length} mobile files and checked references between them.` +
-                    (sources.size > loaded ? ` Loaded ${sources.size - loaded} extra dependency files.` : "") +
-                    (loaded < candidates.length ? " Other files use available diffs and paths." : "")
-                  : "Checking source and dependencies…"}
-              </p>
+              <div className="analysis" role="status">
+                <strong>{progress?.complete ? "Analysis complete" : "Checking source and dependencies"}</strong>
+                <progress aria-label="Source files checked" value={checked} max={candidates.length} />
+                <p>{checked} of {candidates.length} source files checked · {loaded} read</p>
+                {dependencies > 0 && (
+                  <p>Dependency lookups · {(progress?.checked ?? 0) - checked} of {dependencies} checked · {(sources?.size ?? 0) - loaded} read</p>
+                )}
+                {checked > loaded && (
+                  <p>Using available changes and paths for {checked - loaded} unavailable {checked - loaded === 1 ? "file" : "files"}.</p>
+                )}
+              </div>
             )}
             <p className="confidence-key">
               <strong>High</strong> · changed code or a typed reference{" · "}

@@ -3,7 +3,7 @@ export type Sources = Map<string, string>;
 export type Confidence = "High" | "Medium" | "Low" | "Needs review";
 type Clue = { text: string; reason: string; confidence: Confidence; dependencyPath?: string };
 
-const mobile = /\.(swift|kt|java|m|mm|h)$/i;
+const mobile = /\.(swift|kt|java|m|mm|h|ts|tsx|js|jsx)$/i;
 const declaration = /\b(?:class|struct|interface|object|enum|protocol)\s+(\w+)/g;
 const call = /\b(\w+)\s*[?!]?\.\s*(\w+)\s*\(/g;
 
@@ -172,19 +172,38 @@ export function contextFiles(files: Change[]) {
     .sort((a, b) => Number(/test/i.test(a.filename)) - Number(/test/i.test(b.filename)));
 }
 
-export async function loadSources(repo: string, files: Change[], signal: AbortSignal) {
+export type Progress = {
+  checked: number;
+  total: number;
+  sources: Sources;
+  complete: boolean;
+};
+
+export async function loadSources(
+  repo: string,
+  files: Change[],
+  signal: AbortSignal,
+  report?: (progress: Progress) => void,
+  read = readSource,
+) {
   const sources: Sources = new Map();
-  const timeout = AbortSignal.any([signal, AbortSignal.timeout(12000)]);
-  async function collect(batch: Change[]) {
-    for (let i = 0; i < batch.length && !timeout.aborted; i += 4) {
-      await Promise.all(batch.slice(i, i + 4).map(async (file) => {
-        const source = await readSource(repo, file, timeout);
+  const selected = contextFiles(files);
+  let checked = 0;
+  async function collect(batch: Change[], total: number) {
+    for (let i = 0; i < batch.length && !signal.aborted; i += 4) {
+      const chunk = batch.slice(i, i + 4);
+      await Promise.all(chunk.map(async (file) => {
+        const timeout = AbortSignal.any([signal, AbortSignal.timeout(12000)]);
+        const source = await read(repo, file, timeout);
         if (source !== undefined) sources.set(file.filename, source);
       }));
+      if (signal.aborted) return;
+      checked += chunk.length;
+      report?.({ checked, total, sources: new Map(sources), complete: false });
     }
   }
-  const selected = contextFiles(files).slice(0, 20);
-  await collect(selected);
+  await collect(selected, selected.length);
+  if (signal.aborted) return sources;
   const types = dependencyIndex(sources);
   const siblings = new Map<string, Change>();
   for (const file of selected) {
@@ -193,9 +212,15 @@ export async function loadSources(repo: string, files: Change[], signal: AbortSi
       const type = fields.get(receiver);
       if (!type || types.has(type) || !/(Service|Manager|Client|Repository|Controller|Engine|Gateway|Provider|Helper|Store|Handler|Coordinator|Wrapper)$/.test(type)) continue;
       const filename = file.filename.replace(/[^/]+(\.\w+)$/, type + "$1");
-      if (!sources.has(filename)) siblings.set(filename, { filename, blob_url: file.blob_url });
+      if (!files.some((item) => item.filename === filename)) siblings.set(filename, { filename, blob_url: file.blob_url });
     }
   }
-  await collect([...siblings.values()].slice(0, 6));
+  const dependencies = [...siblings.values()].slice(0, 6);
+  if (dependencies.length) {
+    const total = checked + dependencies.length;
+    report?.({ checked, total, sources: new Map(sources), complete: false });
+    await collect(dependencies, total);
+  }
+  if (!signal.aborted) report?.({ checked, total: checked, sources, complete: true });
   return sources;
 }

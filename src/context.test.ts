@@ -71,3 +71,41 @@ test("a linked type in a feature directory is a low confidence clue", () => {
   sources.set("Other/Helper.swift", "class Helper {}");
   expect(groupFiles([{filename, patch: "+let helper = Helper()"}], sources).has(payments)).toBe(false);
 });
+
+test("batch analysis reaches file 25 and counts a failed download", async () => {
+  const files = Array.from({ length: 25 }, (_, i) => ({
+    filename: "Example" + i + ".tsx",
+    patch: "+engine.play()",
+    blob_url: "https://github.com/a/b/blob/" + "a".repeat(40) + "/Example.tsx",
+  }));
+  const fetcher = vi.fn(async () => new Response("let engine: AVPlayer"));
+  fetcher.mockResolvedValueOnce(new Response("", { status: 404 }));
+  vi.stubGlobal("fetch", fetcher);
+  try {
+    const updates: number[] = [];
+    const sources = await loadSources("a/b", files, new AbortController().signal, (value) => {
+      if (!value.complete) updates.push(value.checked);
+    });
+    expect(updates).toEqual([4, 8, 12, 16, 20, 24, 25]);
+    expect(sources.size).toBe(24);
+    expect(sources.has("Example24.tsx")).toBe(true);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test("cancellation stops subsequent batches and stale progress", async () => {
+  const controller = new AbortController();
+  const files = Array.from({ length: 10 }, () => ({...file, blob_url: "/blob/" + "b".repeat(40) + "/file"}));
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("")));
+  try {
+    const updates: number[] = [];
+    await loadSources("a/b", files, controller.signal, (value) => {
+      updates.push(value.checked);
+      controller.abort();
+    });
+    expect(updates).toEqual([4]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
