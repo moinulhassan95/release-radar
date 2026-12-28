@@ -24,12 +24,21 @@ Help QA teams turn a GitHub comparison into a focused regression test plan.
 | Load tags for a nonexistent repository | A message asks you to check the repository. |
 | Select View sample | The original nine files return. |
 
-## Day 2 — Feature areas and regression tests · Planned
+## Day 2 — Feature areas and regression tests · Complete
 
-- [ ] Make commit ID entry obvious and compare two real commits without loading tags.
-- [ ] Group files by likely feature area using readable path rules. Keep unmatched files visible.
-- [ ] Suggest concrete regression checks for each group and show which files informed them.
-- [ ] Verify grouping, filtering and suggestions against sample and live reports.
+- [x] Make commit ID entry obvious and compare two real commits without loading tags.
+- [x] Group files by likely feature area using readable path rules. Keep unmatched files visible.
+- [x] Suggest concrete regression checks for each group and show which files informed them.
+- [x] Verify grouping, filtering and suggestions against sample and live reports.
+
+### Try a commit comparison
+
+In Alamofire/Alamofire, skip Load tags and paste these IDs directly.
+
+- From `723fa5a6c65812aec4a0d7cc432ee198883b6e00`
+- To `f455c2975872ccd2d9c81594c658af65716e9b9a`
+
+Compare and check for the same 300-file limit as the tag example. Select View sample and expand Networking. The check covers headers, methods and timeouts, with HTTPHeaders.swift and HTTPMethod.swift as evidence.
 
 ## Day 3 — Local analysis and JSON export · Planned
 

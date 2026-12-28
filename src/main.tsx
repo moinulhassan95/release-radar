@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { comparison, github, repository } from "./github";
+import { groupFiles } from "./areas";
 import files from "./sample.json";
 import "./style.css";
 
@@ -43,7 +44,7 @@ function App() {
           "compare/" + comparison(base, head),
         );
         if (!data.files) throw Error("GitHub did not return a file list.");
-        setReport({ repo, base, head, files: data.files });
+        setReport({ repo, base: base.trim(), head: head.trim(), files: data.files });
         setFilter("");
       }
     } catch (error) {
@@ -55,6 +56,7 @@ function App() {
     }
   }
 
+  const groups = groupFiles(report.files);
   const visible = report.files.filter((f) =>
     f.filename.toLowerCase().includes(filter.toLowerCase()),
   );
@@ -78,7 +80,7 @@ function App() {
       </header>
       <h1>Compare releases</h1>
       <p>
-        See what changed between two versions of a public GitHub repository.
+        Enter two tags, two commit IDs, or one of each. You can skip Load tags.
       </p>
       <form
         onSubmit={(e) => {
@@ -113,6 +115,7 @@ function App() {
             From
             <input
               required
+              placeholder="Tag or commit ID"
               list="tags"
               value={base}
               onChange={(e) => setBase(e.target.value)}
@@ -122,6 +125,7 @@ function App() {
             To
             <input
               required
+              placeholder="Tag or commit ID"
               list="tags"
               value={head}
               onChange={(e) => setHead(e.target.value)}
@@ -151,6 +155,23 @@ function App() {
             GitHub returned its 300-file limit. Totals may be incomplete.
           </p>
         )}
+        {groups.size > 0 && (
+          <div className="checks">
+            <h3>Suggested regression tests</h3>
+            <p>Areas are inferred from file paths. Expand an area to see its files.</p>
+            {[...groups].map(([name, group]) => (
+              <details key={name}>
+                <summary>
+                  {name} · {group.paths.length} {group.paths.length === 1 ? "file" : "files"}
+                </summary>
+                <p>{group.check}</p>
+                <ul>
+                  {group.paths.map((path) => <li key={path}>{path}</li>)}
+                </ul>
+              </details>
+            ))}
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-4 my-5">
           <b>{report.files.length} files</b>
           <code className="text-emerald-700">
@@ -162,7 +183,7 @@ function App() {
           <input
             className="md:ml-auto md:max-w-56"
             aria-label="Filter files"
-            placeholder="Filter files…"
+            placeholder="Filter file list…"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
           />

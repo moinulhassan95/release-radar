@@ -130,3 +130,35 @@ code {
     font-size: 16px;
   }
 }
+.checks {
+  margin-top: 20px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #f5f8fe;
+  font-size: 14px;
+}
+.checks h3 {
+  font-size: 17px;
+  font-weight: 650;
+}
+.checks > p {
+  margin-bottom: 10px;
+}
+details {
+  border-top: 1px solid #dfe5ef;
+  padding: 9px 0;
+}
+summary {
+  color: #2357b9;
+  cursor: pointer;
+  font-weight: 600;
+}
+details p {
+  margin: 6px 0;
+  color: #172640;
+}
+details ul {
+  font: 13px/1.7 monospace;
+  color: #57657b;
+  overflow-wrap: anywhere;
+}
