@@ -182,3 +182,39 @@ details ul {
   color: #57657b;
   overflow-wrap: anywhere;
 }
+.catalog a {
+  color: #2357b9;
+  text-decoration: underline;
+}
+.catalog button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  white-space: normal;
+  text-align: left;
+  height: auto;
+  min-height: 44px;
+  gap: 8px;
+  background: white;
+  border: 1px solid #cad4df;
+}
+.catalog button:disabled {
+  background: transparent;
+  color: #57657b;
+  border-color: transparent;
+  cursor: default;
+  filter: none;
+}
+.checks details[id] {
+  scroll-margin-top: 16px;
+}
+.checks details[id][open] {
+  background: white;
+  border-left: 3px solid #2256c7;
+  padding: 12px;
+}
+.checks details[id] ul {
+  max-height: 40vh;
+  overflow: auto;
+}

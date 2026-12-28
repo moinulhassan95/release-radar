@@ -8,7 +8,7 @@ Compare public GitHub tags or commit IDs. Choose from up to 100 tags or 50 recen
 
 Choose **Load tags** or **Load commits**, select From and To, then click **Compare**. Commits come from the default branch and show a short ID and message. Use **Enter manually** to mix a tag with a commit or paste an older ID. See the [commit example](ROADMAP.md#try-a-commit-comparison).
 
-Open **Feature classification & regression tests** and select **All classification categories** for counts, including zero matches. Expand a feature area to see the matching paths. The browser assigns each file to the first matching [path rule](src/areas.ts). Unmatched files appear under Needs review. These suggestions can miss changes because they use filenames only. Filtering narrows the file list while checks and totals cover the whole returned report.
+Open **Feature classification & regression tests** and select **All classification categories** for counts, including zero matches. Select a category with matches to jump to its suggested test and expand the matching paths. The browser assigns each file to the first matching [path rule](src/areas.ts). Unmatched files appear under Needs review. These suggestions can miss changes because they use filenames only. Filtering narrows the file list while checks and totals cover the whole returned report.
 
 The same rules apply to public Android, iOS and other repositories. For an Android example, try `android/nowinandroid` with **Load commits**. Rules recognize common paths such as Gradle scripts, Android layouts and instrumented tests. They cannot determine every feature from its name.
 

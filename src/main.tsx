@@ -28,6 +28,18 @@ async function loadChoices(repo: string, mode: "tags" | "commits") {
   }));
 }
 
+function areaId(name: string) {
+  return "area-" + name.toLowerCase().replaceAll(" ", "-");
+}
+
+function openArea(name: string) {
+  const area = document.getElementById(areaId(name));
+  if (!(area instanceof HTMLDetailsElement)) return;
+  area.open = true;
+  area.querySelector("summary")?.focus({ preventScroll: true });
+  area.scrollIntoView({ block: "start" });
+}
+
 function App() {
   const [input, setInput] = useState(sample.repo);
   const [base, setBase] = useState(sample.base);
@@ -192,19 +204,36 @@ function App() {
             <p>Expand an area to see its suggested test and matching file paths.</p>
             <details className="catalog">
               <summary>All classification categories</summary>
-              <p>Each file gets the first matching category based on its path.</p>
+              <p>
+                Each file gets the first matching category based on its path.{" "}
+                <a href="https://github.com/moinulhassan95/release-radar/blob/main/src/areas.ts"
+                  target="_blank" rel="noreferrer">View classification rules ↗</a>
+              </p>
               <ol>
-                {areaNames.map((name) => (
-                  <li key={name}>{name} · {groups.get(name)?.paths.length ?? 0}</li>
-                ))}
+                {areaNames.map((name) => {
+                  const count = groups.get(name)?.paths.length ?? 0;
+                  return (
+                    <li key={name}>
+                      <button
+                        type="button"
+                        aria-controls={count ? areaId(name) : undefined}
+                        disabled={!count}
+                        onClick={() => openArea(name)}
+                      >
+                        {name}
+                        <span>{count}</span>
+                      </button>
+                    </li>
+                  );
+                })}
               </ol>
             </details>
             {[...groups].map(([name, group]) => (
-              <details key={name}>
+              <details key={name} id={areaId(name)}>
                 <summary>
                   {name} · {group.paths.length} {group.paths.length === 1 ? "file" : "files"}
                 </summary>
-                <p>{group.check}</p>
+                <p><strong>Suggested test</strong> {group.check}</p>
                 <ul>
                   {group.paths.map((path) => <li key={path}>{path}</li>)}
                 </ul>
