@@ -1,0 +1,59 @@
+# Release Radar roadmap
+
+[Open Release Radar](https://moinulhassan95.github.io/release-radar/) · [Project overview](README.md)
+
+Help QA teams turn a GitHub comparison into a focused regression test plan.
+
+## Day 1 — Public comparisons · Complete
+
+- [x] Deploy a static app to GitHub Pages with a nine-file sample.
+- [x] Load up to 100 tags, accept manual references and link changed files to GitHub.
+- [x] Show additions, deletions and a warning at GitHub’s 300-file limit.
+- [x] Verify the production build and compare live API results locally and on Pages.
+
+### Try it yourself
+
+| Action | Expected result |
+| --- | --- |
+| Open the site | The sample lists nine files. |
+| Load tags for Alamofire/Alamofire | The version fields offer tag suggestions. |
+| Compare 5.9.0 to 5.9.1 | The report shows 300 files and a limit warning. |
+| Filter by PODSPEC | Only Alamofire.podspec remains. Report totals stay unchanged. |
+| Open the filename | GitHub opens the corresponding file. |
+| Enter the same reference twice | The form asks for different versions. |
+| Load tags for a nonexistent repository | A message asks you to check the repository. |
+| Select View sample | The original nine files return. |
+
+## Day 2 — Feature areas and regression tests · Planned
+
+- [ ] Make commit ID entry obvious and compare two real commits without loading tags.
+- [ ] Group files by likely feature area using readable path rules. Keep unmatched files visible.
+- [ ] Suggest concrete regression checks for each group and show which files informed them.
+- [ ] Verify grouping, filtering and suggestions against sample and live reports.
+
+## Day 3 — Local analysis and JSON export · Planned
+
+- [ ] Add an optional local OpenAI CLI using the developer’s own key.
+- [ ] Export a versioned JSON report with comparison references, feature areas and checks.
+- [ ] Test missing credentials and API failures. Confirm no key appears in exports or the public build.
+
+## Day 4 — Browser import and evaluation · Planned
+
+- [ ] Validate imported reports and show useful errors for malformed or unsupported JSON.
+- [ ] Compare imported suggestions with the path rules on known changes.
+- [ ] Record missed areas, incorrect matches and duplicate checks. Verify an export round trip.
+
+## Day 5 — Release review and launch · Planned
+
+- [ ] Run automated tests and check desktop, mobile and keyboard flows.
+- [ ] Document setup, examples, privacy and comparison limits.
+- [ ] Verify the public deployment in a fresh browser and finalize the repository description.
+
+## Daily release checklist
+
+Run tests and build, verify Git identities, inspect the commit, then check the deployed site.
+Update this checklist and the GitHub About description as features ship. Keep the website link current.
+
+**Target launch description**
+
+Compare GitHub releases and commits, identify affected features and generate regression test plans with optional local AI analysis.
