@@ -8,9 +8,21 @@ Compare public GitHub tags or commit IDs. Choose from up to 100 tags or 50 recen
 
 Choose **Load tags** or **Load commits**, select From and To, then click **Compare**. Commits come from the default branch and show a short ID and message. Use **Enter manually** to mix a tag with a commit or paste an older ID. See the [commit example](ROADMAP.md#try-a-commit-comparison).
 
-Open **Feature classification & regression tests** and select **All classification categories** for counts, including zero matches. Select a category with matches to jump to its suggested test and expand the matching paths. The browser assigns each file to the first matching [path rule](src/areas.ts). Unmatched files appear under Needs review. These suggestions can miss changes because they use filenames only. Filtering narrows the file list while checks and totals cover the whole returned report.
+Open **Feature classification & regression tests** and select **All classification categories** for counts, including zero matches. Select a category with matches to jump to its suggested test and expand the matching paths. Filtering narrows the file list while checks and totals cover the whole returned report.
 
-The same rules apply to public Android, iOS and other repositories. For an Android example, try `android/nowinandroid` with **Load commits**. Rules recognize common paths such as Gradle scripts, Android layouts and instrumented tests. They cannot determine every feature from its name.
+## How classification works
+
+The browser checks file paths and the added and removed lines in GitHub’s comparison. Each matching area shows one example per file. A file can affect several areas, so category counts can add up to more than the file total.
+
+- [Core rules and matching logic](src/areas.ts) cover authentication, payments, storage, networking, UI and supporting files.
+- [Mobile rules](src/mobile.ts) cover iOS and Android features including audio, video, streaming, captions, notifications and device permissions.
+- [Examples and tests](src/areas.test.ts) include a payment change in `Person.swift` and shared playback engines.
+
+For example, adding `processPayment()` to `Person.swift` triggers Payments and checkout. A removed call to `requestAudioFocus()` triggers Audio playback. A shared player such as ExoPlayer alone cannot establish whether a change affects audio or video.
+
+These are suggestions. The browser uses pattern matching on supported source files and skips unchanged context. Strings, comments or test fixtures can trigger matches. Changes behind custom wrappers can be missed. If GitHub omits a patch or returns only part of it, the browser can only use the available evidence. The bundled sample uses paths only. Files with no matches appear under Needs review.
+
+Try `android/nowinandroid` with **Load commits** for a live Android example.
 
 ## Local development
 Use Node 24, npm, Git and GitHub CLI. Run npm ci and npm run dev. No secrets needed.

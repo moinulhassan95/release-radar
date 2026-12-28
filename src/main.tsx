@@ -1,15 +1,17 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { comparison, github, repository } from "./github";
 import { areaNames, groupFiles } from "./areas";
 import files from "./sample.json";
 import "./style.css";
 
+type ChangedFile = (typeof files)[number] & { patch?: string };
+
 const sample = {
   repo: "Alamofire/Alamofire",
   base: "5.9.0",
   head: "5.9.1",
-  files,
+  files: files as ChangedFile[],
 };
 
 type Choice = { value: string; label: string };
@@ -77,7 +79,7 @@ function App() {
           ? "Recent commits on the default branch, newest first."
           : "Choose two tags from the repository.");
       } else {
-        const data = await github<{ files?: typeof files }>(
+        const data = await github<{ files?: ChangedFile[] }>(
           repo,
           "compare/" + comparison(base, head),
         );
@@ -94,7 +96,8 @@ function App() {
     }
   }
 
-  const groups = groupFiles(report.files);
+  const groups = useMemo(() => groupFiles(report.files), [report.files]);
+  const patchCount = report.files.filter((file) => file.patch).length;
   const visible = report.files.filter((f) =>
     f.filename.toLowerCase().includes(filter.toLowerCase()),
   );
@@ -201,17 +204,22 @@ function App() {
         {groups.size > 0 && (
           <div className="checks">
             <h3>Feature classification &amp; regression tests</h3>
-            <p>Expand an area to see its suggested test and matching file paths.</p>
+            <p>{report === sample
+                ? "This sample uses file paths only. Compare live versions to check code changes."
+                : `GitHub supplied diffs for ${patchCount} of ${report.files.length} files.`}
+              {" "}A file can affect several areas. Expand an area to see why it matched.</p>
             <details className="catalog">
-              <summary>All classification categories</summary>
+              <summary>All classification categories ({areaNames.length})</summary>
               <p>
-                Each file gets the first matching category based on its path.{" "}
+                Rules check paths and added or removed lines in supported source files. Matches are suggestions.{" "}
                 <a href="https://github.com/moinulhassan95/release-radar/blob/main/src/areas.ts"
-                  target="_blank" rel="noreferrer">View classification rules ↗</a>
+                  target="_blank" rel="noreferrer">View classification rules ↗</a>{" · "}
+                <a href="https://github.com/moinulhassan95/release-radar/blob/main/src/mobile.ts"
+                  target="_blank" rel="noreferrer">Mobile rules ↗</a>
               </p>
               <ol>
                 {areaNames.map((name) => {
-                  const count = groups.get(name)?.paths.length ?? 0;
+                  const count = groups.get(name)?.files.length ?? 0;
                   return (
                     <li key={name}>
                       <button
@@ -231,11 +239,16 @@ function App() {
             {[...groups].map(([name, group]) => (
               <details key={name} id={areaId(name)}>
                 <summary>
-                  {name} · {group.paths.length} {group.paths.length === 1 ? "file" : "files"}
+                  {name} · {group.files.length} {group.files.length === 1 ? "file" : "files"}
                 </summary>
                 <p><strong>Suggested test</strong> {group.check}</p>
                 <ul>
-                  {group.paths.map((path) => <li key={path}>{path}</li>)}
+                  {group.files.map(({ filename, reason }) => (
+                    <li key={filename} className="evidence">
+                      {filename}
+                      <span>{reason}</span>
+                    </li>
+                  ))}
                 </ul>
               </details>
             ))}

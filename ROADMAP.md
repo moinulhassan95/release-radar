@@ -27,9 +27,10 @@ Help QA teams turn a GitHub comparison into a focused regression test plan.
 ## Day 2 — Feature areas and regression tests · Complete
 
 - [x] Make commit ID entry obvious and compare two real commits without loading tags.
-- [x] Group files by likely feature area using readable path rules. Keep unmatched files visible.
+- [x] Group files by likely feature area using file paths and added or removed code. Keep unmatched files visible.
 - [x] Suggest concrete regression checks for each group and show which files informed them.
 - [x] Verify grouping, filtering and suggestions against sample and live reports.
+- [x] Include Android and iOS media and device features and display evidence for each match.
 
 ### Try a commit comparison
 
@@ -51,7 +52,7 @@ Compare and check for the same 300-file limit as the tag example. Select View sa
 ## Day 4 — Browser import and evaluation · Planned
 
 - [ ] Validate imported reports and show useful errors for malformed or unsupported JSON.
-- [ ] Compare imported suggestions with the path rules on known changes.
+- [ ] Compare imported suggestions with the path and code rules on known changes.
 - [ ] Record missed areas, incorrect matches and duplicate checks. Verify an export round trip.
 
 ## Day 5 — Release review and launch · Planned

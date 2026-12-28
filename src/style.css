@@ -218,3 +218,21 @@ details ul {
   max-height: 40vh;
   overflow: auto;
 }
+.catalog ol {
+  max-height: 45vh;
+  overflow-y: auto;
+  padding: 3px;
+}
+.evidence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding: 5px 0;
+  border-top: 1px solid #edf0f6;
+}
+.evidence span {
+  font: 600 12px/1.5 system-ui;
+  color: #2357b9;
+}

@@ -1,43 +1,54 @@
-// First match wins. Check supporting files before product features.
-const rules = [
+import { mobileRules } from "./mobile";
+
+type Area = { name: string; check: string };
+type Rule = Area & { path: RegExp; code?: RegExp };
+
+const documentation = {
+  name: "Documentation",
+  path: /\.(mdx?|rst)$|(^|\/)docs?\/.*\.(html?|js|css|json|txt|svg|png)$/,
+  check: "Follow the changed instructions in a fresh project. Check that commands work and linked examples open.",
+};
+
+const rules: Rule[] = [
   {
     name: "Build and dependencies",
-    pattern: /\.github\/workflows\/|\.xcodeproj\/|\.podspec$|\.lock$|(^|\/)(package(-lock)?\.json|dockerfile|pom\.xml|(build|settings)\.gradle(\.kts)?|gradle\.properties|libs\.versions\.toml|go\.mod|pnpm-lock\.yaml)$/,
+    path: /\.github\/workflows\/|\.xcodeproj\/|\.podspec$|\.lock$|(^|\/)(package(-lock)?\.json|dockerfile|pom\.xml|(build|settings)\.gradle(\.kts)?|gradle\.properties|libs\.versions\.toml|go\.mod|pnpm-lock\.yaml)$/,
     check: "Install from a clean checkout and build the release. Verify the built app or example starts.",
   },
   {
-    name: "Documentation",
-    pattern: /(^|\/)docs?\/|\.(mdx?|rst)$/,
-    check: "Follow the changed instructions in a fresh project. Check that commands work and linked examples open.",
-  },
-  {
     name: "Automated tests",
-    pattern: /(^|\/)(android-test|__tests__|specs?|tests?)\/|[.](test|spec)[.]|(^|[\/._-])tests?\.[a-z]+$|(^|\/)test_/,
+    path: /(^|\/)(android-test|__tests__|specs?|tests?)\/|[.](test|spec)[.]|(^|[\/._-])tests?\.[a-z]+$|(^|\/)test_/,
     check: "Run the affected suite alone and with the full suite. Check that results agree across both runs.",
   },
   {
     name: "Authentication",
-    pattern: /(^|[\/._-])(auth|sign-in|log-in|log-out|login|logout|session|signin|oauth|authentication)s?(?=[\/._-]|$)/,
+    code: /\b(signInWith\w*|signIn|signOut|logIn|logOut|authenticateUser|refreshToken|ASAuthorizationController|FirebaseAuth|OAuthProvider|BiometricPrompt|LAContext)\b/,
+    path: /(^|[\/._-])(auth|sign-in|log-in|log-out|login|logout|user-session|signin|oauth|authentication)s?(?=[\/._-]|$)/,
     check: "Sign in, expire the session and retry a protected action. Verify access requires signing in again.",
   },
   {
     name: "Payments and checkout",
-    pattern: /(^|[\/._-])(payment|checkout|billing|invoice|cart)s?(?=[\/._-]|$)/,
+    code: /\b(paymentGateway\.charge|\w*Payment(?:s|Intent|Request|Gateway|Sheet|Method|Queue|Result|Response|Token)?|BillingClient|launchBillingFlow|SKProduct|StoreKit|purchaseProduct|confirmPurchase|startCheckout|checkoutSession|Stripe)\b/i,
+    path: /(^|[\/._-])(payment|checkout|billing|invoice|cart)s?(?=[\/._-]|$)/,
     check: "In a sandbox, retry a declined payment. Verify the total and confirm only one successful charge.",
   },
   {
     name: "Networking",
-    pattern: /(^|[\/._-])(retrofit|ok-http|http|network|request|response|endpoint|api\b|url-session|urlsession)s?(?=[\/._-]|$)/,
+    code: /\b(URLSession|URLRequest|HTTPURLResponse|OkHttpClient|Retrofit|HttpClient|HttpURLConnection|WebSocket|Alamofire\.request|fetch)\b/,
+    path: /(^|[\/._-])(retrofit|ok-http|http|network|request|response|endpoint|api\b|url-session|urlsession)s?(?=[\/._-]|$)/,
     check: "Send a request with custom headers. Verify the method and headers, then simulate a timeout and check error handling.",
   },
   {
     name: "Data storage",
-    pattern: /(^|[\/._-])(dao|data-store|database|migration|storage|sqlite|persistence|cache)s?(?=[\/._-]|$)/,
+    code: /\b(RoomDatabase|Room\.databaseBuilder|SharedPreferences|DataStore|SQLiteDatabase|UserDefaults|NSManagedObjectContext|NSPersistentContainer|ModelContainer|CoreData)\b/,
+    path: /(^|[\/._-])(dao|data-store|database|migration|storage|sqlite|persistence|cache)s?(?=[\/._-]|$)/,
     check: "Upgrade with existing data, save a change and restart. Verify old records and the new value survive.",
   },
+  ...mobileRules,
   {
     name: "User interface",
-    pattern: /(^|\/)(components|views|screens|pages|res\/layout[^/]*)\/|-(activity|fragment|screen)\.(kt|java)$|\.(css|scss|tsx|jsx|vue|html)$/,
+    code: /\b(UIViewController|SwiftUI|UIHostingController|setContentView|Composable|ComponentActivity|AppCompatActivity|RecyclerView|LazyColumn)\b/,
+    path: /(^|\/)(components|views|screens|pages|res\/layout[^/]*)\/|-(activity|fragment|screen)\.(kt|java)$|\.(css|scss|tsx|jsx|vue|html)$/,
     check: "Use the changed screen with a keyboard and at phone width. Check focus order and look for clipped controls.",
   },
 ];
@@ -47,23 +58,68 @@ const other = {
   check: "Trace these files to a caller. Compare its output on both versions with valid and invalid input.",
 };
 
-export const areaNames = [...rules.map((rule) => rule.name), other.name];
+export const areaNames = [...rules.map((rule) => rule.name), documentation.name].sort().concat(other.name);
 
-export function classify(filename: string) {
-  const path = filename
+type FileChange = { filename: string; patch?: string };
+type Evidence = { filename: string; reason: string };
+type Group = { check: string; files: Evidence[] };
+
+function normalize(filename: string) {
+  return filename
     .replace(/([a-z])([A-Z])/g, "$1-$2")
     .replace(/([A-Z])([A-Z][a-z])/g, "$1-$2")
     .toLowerCase();
-  return rules.find((rule) => rule.pattern.test(path)) ?? other;
 }
 
-export function groupFiles(files: { filename: string }[]) {
-  const groups = new Map<string, { check: string; paths: string[] }>();
-  for (const { filename } of files) {
-    const { name, check } = classify(filename);
-    const group = groups.get(name) ?? { check, paths: [] };
-    group.paths.push(filename);
-    groups.set(name, group);
+const sourceFile = /\.(swift|m|mm|h|kt|kts|java|xml|js|jsx|ts|tsx|dart|cs|cpp|c|py|rb|go|rs|php|scala|vue)$/i;
+
+// Only inspect changed lines. Deletions can also require regression checks.
+function changedLines({ filename, patch }: FileChange) {
+  if (!patch || !sourceFile.test(filename)) return [];
+  const changes = [];
+  for (const line of patch.split("\n")) {
+    if (!line.startsWith("+") && !line.startsWith("-")) continue;
+    const text = line.slice(1).trim();
+    if (!text || /^(\/\/|\/\*|\*|# |<!--)/.test(text)) continue;
+    changes.push({ action: line[0] === "+" ? "Added" : "Removed", text });
+  }
+  return changes;
+}
+
+export function classify(file: FileChange) {
+  const path = normalize(file.filename);
+  // Generated documentation often uses API names as page titles.
+  if (documentation.path.test(path)) return [{ rule: documentation, reason: "File path" }];
+  const changes = changedLines(file);
+  const matches: { rule: Area; reason: string }[] = [];
+  for (const rule of rules) {
+    let reason = rule.path.test(path) ? "File path" : "";
+    if (rule.code) {
+      for (const { action, text } of changes) {
+        const match = text.match(rule.code);
+        if (match) {
+          reason = action + " · " + match[0];
+          break;
+        }
+      }
+    }
+    if (reason) matches.push({ rule, reason });
+  }
+  if (!matches.length) {
+    const reason = changes.length ? "No rule matched" : "No source changes available";
+    matches.push({ rule: other, reason });
+  }
+  return matches;
+}
+
+export function groupFiles(files: FileChange[]) {
+  const groups = new Map<string, Group>();
+  for (const file of files) {
+    for (const { rule, reason } of classify(file)) {
+      const group = groups.get(rule.name) ?? { check: rule.check, files: [] };
+      group.files.push({ filename: file.filename, reason });
+      groups.set(rule.name, group);
+    }
   }
   return groups;
 }
