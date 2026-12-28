@@ -1,3 +1,4 @@
+import { contextClues, dependencyIndex, type Change, type Confidence, type Sources } from "./context";
 import { mobileRules } from "./mobile";
 
 type Area = { name: string; check: string };
@@ -34,20 +35,20 @@ const rules: Rule[] = [
   },
   {
     name: "Networking",
-    code: /\b(URLSession|URLRequest|HTTPURLResponse|OkHttpClient|Retrofit|HttpClient|HttpURLConnection|WebSocket|Alamofire\.request|fetch)\b/,
+    code: /\b(URLSessionDataTask|URLSessionDownloadTask|URLSession|URLRequest|HTTPURLResponse|OkHttpClient|Retrofit|HttpClient|HttpURLConnection|WebSocket|Alamofire\.request|fetch)\b/,
     path: /(^|[\/._-])(retrofit|ok-http|http|network|request|response|endpoint|api\b|url-session|urlsession)s?(?=[\/._-]|$)/,
     check: "Send a request with custom headers. Verify the method and headers, then simulate a timeout and check error handling.",
   },
   {
     name: "Data storage",
-    code: /\b(RoomDatabase|Room\.databaseBuilder|SharedPreferences|DataStore|SQLiteDatabase|UserDefaults|NSManagedObjectContext|NSPersistentContainer|ModelContainer|CoreData)\b/,
+    code: /\b(FileManager|DiskStorage|NSCache|RoomDatabase|Room\.databaseBuilder|SharedPreferences|DataStore|SQLiteDatabase|UserDefaults|NSManagedObjectContext|NSPersistentContainer|ModelContainer|CoreData)\b/,
     path: /(^|[\/._-])(dao|data-store|database|migration|storage|sqlite|persistence|cache)s?(?=[\/._-]|$)/,
     check: "Upgrade with existing data, save a change and restart. Verify old records and the new value survive.",
   },
   ...mobileRules,
   {
     name: "User interface",
-    code: /\b(UIViewController|SwiftUI|UIHostingController|setContentView|Composable|ComponentActivity|AppCompatActivity|RecyclerView|LazyColumn)\b/,
+    code: /\b(UIImageView|NSImageView|UIViewController|SwiftUI|UIHostingController|setContentView|Composable|ComponentActivity|AppCompatActivity|RecyclerView|LazyColumn)\b/,
     path: /(^|\/)(components|views|screens|pages|res\/layout[^/]*)\/|-(activity|fragment|screen)\.(kt|java)$|\.(css|scss|tsx|jsx|vue|html)$/,
     check: "Use the changed screen with a keyboard and at phone width. Check focus order and look for clipped controls.",
   },
@@ -60,8 +61,8 @@ const other = {
 
 export const areaNames = [...rules.map((rule) => rule.name), documentation.name].sort().concat(other.name);
 
-type FileChange = { filename: string; patch?: string };
-type Evidence = { filename: string; reason: string };
+
+type Evidence = { filename: string; reason: string; confidence: Confidence };
 type Group = { check: string; files: Evidence[] };
 
 function normalize(filename: string) {
@@ -74,7 +75,7 @@ function normalize(filename: string) {
 const sourceFile = /\.(swift|m|mm|h|kt|kts|java|xml|js|jsx|ts|tsx|dart|cs|cpp|c|py|rb|go|rs|php|scala|vue)$/i;
 
 // Only inspect changed lines. Deletions can also require regression checks.
-function changedLines({ filename, patch }: FileChange) {
+function changedLines({ filename, patch }: Change) {
   if (!patch || !sourceFile.test(filename)) return [];
   const changes = [];
   for (const line of patch.split("\n")) {
@@ -86,38 +87,51 @@ function changedLines({ filename, patch }: FileChange) {
   return changes;
 }
 
-export function classify(file: FileChange) {
+export function classify(file: Change, sources: Sources = new Map(), types = dependencyIndex(sources)) {
   const path = normalize(file.filename);
   // Generated documentation often uses API names as page titles.
-  if (documentation.path.test(path)) return [{ rule: documentation, reason: "File path" }];
+  if (documentation.path.test(path)) return [{ rule: documentation, reason: "File path", confidence: "Low" as const }];
   const changes = changedLines(file);
-  const matches: { rule: Area; reason: string }[] = [];
+  const clues = contextClues(file, sources, types);
+  const matches: { rule: Area; reason: string; confidence: Confidence }[] = [];
   for (const rule of rules) {
     let reason = rule.path.test(path) ? "File path" : "";
+    let confidence: Confidence = "Low";
     if (rule.code) {
       for (const { action, text } of changes) {
         const match = text.match(rule.code);
         if (match) {
+          confidence = /^import\b/.test(text) ? "Medium" : "High";
           reason = action + " · " + match[0];
           break;
         }
       }
     }
-    if (reason) matches.push({ rule, reason });
+    for (const clue of clues) {
+      if (confidence === "High") break;
+      if (confidence === "Medium" && clue.confidence !== "High") continue;
+      const token = rule.code && clue.text.match(rule.code)?.[0];
+      const linkedPath = clue.dependencyPath && rule.path.test(normalize(clue.dependencyPath));
+      if (clue.text !== rule.name && !token && !linkedPath) continue;
+      confidence = clue.confidence;
+      reason = token ? clue.reason + " · " + token : clue.reason;
+    }
+    if (reason) matches.push({ rule, reason, confidence });
   }
   if (!matches.length) {
     const reason = changes.length ? "No rule matched" : "No source changes available";
-    matches.push({ rule: other, reason });
+    matches.push({ rule: other, reason, confidence: "Needs review" });
   }
   return matches;
 }
 
-export function groupFiles(files: FileChange[]) {
+export function groupFiles(files: Change[], sources: Sources = new Map()) {
+  const types = dependencyIndex(sources);
   const groups = new Map<string, Group>();
   for (const file of files) {
-    for (const { rule, reason } of classify(file)) {
+    for (const { rule, reason, confidence } of classify(file, sources, types)) {
       const group = groups.get(rule.name) ?? { check: rule.check, files: [] };
-      group.files.push({ filename: file.filename, reason });
+      group.files.push({ filename: file.filename, reason, confidence });
       groups.set(rule.name, group);
     }
   }

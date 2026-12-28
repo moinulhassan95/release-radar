@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { comparison, github, repository } from "./github";
 import { areaNames, groupFiles } from "./areas";
+import { contextFiles, loadSources, type Sources } from "./context";
 import files from "./sample.json";
 import "./style.css";
 
@@ -96,7 +97,19 @@ function App() {
     }
   }
 
-  const groups = useMemo(() => groupFiles(report.files), [report.files]);
+  const [context, setContext] = useState<{ report: typeof sample; sources: Sources }>();
+  const candidates = useMemo(() => report === sample ? [] : contextFiles(report.files), [report]);
+  useEffect(() => {
+    if (!candidates.length) return;
+    const controller = new AbortController();
+    loadSources(report.repo, report.files, controller.signal).then((sources) => {
+      if (!controller.signal.aborted) setContext({ report, sources });
+    });
+    return () => controller.abort();
+  }, [report, candidates]);
+  const sources = context?.report === report ? context.sources : undefined;
+  const loaded = candidates.filter((file) => sources?.has(file.filename)).length;
+  const groups = useMemo(() => groupFiles(report.files, sources), [report, sources]);
   const patchCount = report.files.filter((file) => file.patch).length;
   const visible = report.files.filter((f) =>
     f.filename.toLowerCase().includes(filter.toLowerCase()),
@@ -208,14 +221,30 @@ function App() {
                 ? "This sample uses file paths only. Compare live versions to check code changes."
                 : `GitHub supplied diffs for ${patchCount} of ${report.files.length} files.`}
               {" "}A file can affect several areas. Expand an area to see why it matched.</p>
+            {candidates.length > 0 && (
+              <p role="status">
+                {sources
+                  ? `Read source for ${loaded} of ${candidates.length} mobile files and checked references between them.` +
+                    (sources.size > loaded ? ` Loaded ${sources.size - loaded} extra dependency files.` : "") +
+                    (loaded < candidates.length ? " Other files use available diffs and paths." : "")
+                  : "Checking source and dependencies…"}
+              </p>
+            )}
+            <p className="confidence-key">
+              <strong>High</strong> · changed code or a typed reference{" · "}
+              <strong>Medium</strong> · context or dependency{" · "}
+              <strong>Low</strong> · path or naming clue
+            </p>
             <details className="catalog">
               <summary>All classification categories ({areaNames.length})</summary>
               <p>
-                Rules check paths and added or removed lines in supported source files. Matches are suggestions.{" "}
+                Rules check paths, diffs, declarations and referenced methods. Matches are suggestions.{" "}
                 <a href="https://github.com/moinulhassan95/release-radar/blob/main/src/areas.ts"
                   target="_blank" rel="noreferrer">View classification rules ↗</a>{" · "}
                 <a href="https://github.com/moinulhassan95/release-radar/blob/main/src/mobile.ts"
-                  target="_blank" rel="noreferrer">Mobile rules ↗</a>
+                  target="_blank" rel="noreferrer">Mobile rules ↗</a>{" · "}
+                <a href="https://github.com/moinulhassan95/release-radar/blob/main/src/context.ts"
+                  target="_blank" rel="noreferrer">Context checks ↗</a>
               </p>
               <ol>
                 {areaNames.map((name) => {
@@ -243,10 +272,11 @@ function App() {
                 </summary>
                 <p><strong>Suggested test</strong> {group.check}</p>
                 <ul>
-                  {group.files.map(({ filename, reason }) => (
+                  {group.files.map(({ filename, reason, confidence }) => (
                     <li key={filename} className="evidence">
                       {filename}
                       <span>{reason}</span>
+                      <b data-confidence={confidence}>{confidence}</b>
                     </li>
                   ))}
                 </ul>

@@ -236,3 +236,25 @@ details ul {
   font: 600 12px/1.5 system-ui;
   color: #2357b9;
 }
+.confidence-key {
+  font-size: 13px;
+}
+.evidence span {
+  flex: 1 1 180px;
+  text-align: right;
+}
+.evidence b {
+  border-radius: 5px;
+  padding: 2px 7px;
+  font: 600 12px/1.5 system-ui;
+  color: #45556f;
+  background: #edf0f6;
+}
+.evidence [data-confidence="High"] {
+  color: #08644c;
+  background: #dcf8ed;
+}
+.evidence [data-confidence="Medium"] {
+  color: #804900;
+  background: #fff2d8;
+}

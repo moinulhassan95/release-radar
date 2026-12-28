@@ -46,7 +46,7 @@ test("a neutral Swift filename still reveals payment changes", () => {
   const filename = "Sources/Person.swift";
   const groups = groupFiles([{ filename, patch: "+func processPayment() {\n+  paymentGateway.charge(amount)\n+}" }]);
   expect(groups.get("Payments and checkout")?.files).toEqual([
-    { filename, reason: "Added · processPayment" },
+    { filename, reason: "Added · processPayment", confidence: "High" },
   ]);
   expect(groups.has("Needs review")).toBe(false);
 });

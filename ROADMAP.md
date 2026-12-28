@@ -31,6 +31,8 @@ Help QA teams turn a GitHub comparison into a focused regression test plan.
 - [x] Suggest concrete regression checks for each group and show which files informed them.
 - [x] Verify grouping, filtering and suggestions against sample and live reports.
 - [x] Include Android and iOS media and device features and display evidence for each match.
+- [x] Check surrounding declarations, typed calls and direct dependencies. Show confidence and source coverage.
+- [x] Verify [real Android and iOS comparisons](README.md#reproduce-the-mobile-checks).
 
 ### Try a commit comparison
 
