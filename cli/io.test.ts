@@ -6,11 +6,11 @@ import { buildReport } from "../src/report";
 import { reportPath, saveReport } from "./io";
 import { reportSchema } from "./validate";
 
-test("export redacts a canary, validates the document and never overwrites a file", () => {
+test.each(["OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY"])("export redacts %s, validates the document and never overwrites a file", name => {
   const directory = mkdtempSync(join(tmpdir(), "release-radar-"));
   try {
     const path = join(directory, "test.json");
-    vi.stubEnv("OPENAI_API_KEY", "fake-test-key-1983");
+    vi.stubEnv(name, "fake-test-key-1983");
     const report = buildReport(
       {
         repo: "a/b",

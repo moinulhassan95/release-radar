@@ -1,3 +1,4 @@
+import { ConfigurationError, selectProvider } from "./providers";
 import { reportSchema } from "./validate";
 import { existsSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
@@ -18,6 +19,8 @@ async function main() {
       repo: { type: "string" },
       from: { type: "string" },
       to: { type: "string" },
+      provider: { type: "string" },
+      model: { type: "string" },
       ai: { type: "string" },
       output: { type: "string" },
       resume: { type: "string" },
@@ -46,7 +49,7 @@ async function main() {
     (mode !== "standard" && mode !== "smart" && mode !== "full")
   ) {
     console.log(
-      "npm run analyze -- --repo owner/name --from v1 --to v2 [--ai standard|smart|full] [--max-files N] [--max-chars 6000] [--output reports/report.json]",
+      "npm run analyze -- --repo owner/name --from v1 --to v2 [--ai standard|smart|full] [--provider openai|claude|gemini|ollama] [--model ID] [--max-files N] [--max-chars 6000] [--output reports/report.json]",
     );
     console.log("npm run analyze -- --resume reports/partial.json");
     console.log("Smart defaults to 10 files. Full reviews all eligible files. Use --max-files 1–300 to limit paid requests.");
@@ -54,6 +57,10 @@ async function main() {
     if (!values.help) process.exitCode = 1;
     return;
   }
+  if (mode === "standard" && (values.provider || values.model))
+    throw new ConfigurationError("Choose --ai smart or --ai full when selecting a provider or model.");
+  const selection = selectProvider(values.provider, values.model, previous?.analysis.model);
+  if (mode !== "standard") console.log("Using", selection.provider, "·", selection.model);
   const output = values.output ?? reportPath(repo, from, to, mode);
   if (existsSync(output) || !output.endsWith(".json")) {
     console.error("Choose a new .json output path before running analysis.");
@@ -71,8 +78,8 @@ async function main() {
   const result = await analyze(
     data,
     sources,
-    { mode, maxFiles, maxChars, previous },
-    getClient(mode !== "standard"),
+    { mode, maxFiles, maxChars, previous, selection },
+    mode === "standard" ? undefined : getClient(selection),
     (done, total) => console.log("AI review", done, "of", total),
   );
   saveReport(output, result);
@@ -99,7 +106,7 @@ async function main() {
 
 main().catch((error) => {
   console.error(
-    error?.message === "Resume mismatch"
+    error instanceof ConfigurationError ? error.message : error?.message === "Resume mismatch"
       ? "Cannot resume. Check the repository, revision IDs, model, mode and selected files."
       : error?.code === "EEXIST"
       ? "Output already exists. Choose a new filename."

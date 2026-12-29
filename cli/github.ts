@@ -1,3 +1,4 @@
+import { keys } from "./providers";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { comparison, repository } from "../src/github";
@@ -7,7 +8,8 @@ import { loadSources } from "../src/context";
 const exec = promisify(execFile);
 async function api(path: string, raw = false, signal?: AbortSignal) {
   const env: NodeJS.ProcessEnv = { ...process.env, GH_PROMPT_DISABLED: "1" };
-  delete env.OPENAI_API_KEY;
+  for (const name of Object.values(keys)) if (name) delete env[name];
+  delete env.GOOGLE_API_KEY;
   const args = ["api", "--hostname", "github.com", path];
   if (raw) args.push("-H", "Accept: application/vnd.github.raw+json");
   const { stdout } = await exec("gh", args, {

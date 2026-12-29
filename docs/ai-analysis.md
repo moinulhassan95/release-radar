@@ -1,6 +1,6 @@
 # Local classification and report export
 
-Use **Export JSON** after the browser finishes checking source files. The download includes the entire comparison even when the file list is filtered. Browser exports use the standard rules. The browser never asks for an OpenAI key or sends code to OpenAI.
+Use **Export JSON** after the browser finishes checking source files. The download includes the entire comparison even when the file list is filtered. Browser exports use the standard rules. The browser never asks for a provider key or sends code to an AI provider.
 
 ## CLI
 
@@ -11,7 +11,7 @@ npm run analyze -- --repo moinulhassan95/release-radar-demo \
   --from v1.8.0 --to v1.9.0
 ```
 
-For optional AI review, set `OPENAI_API_KEY` in your local environment or a local `.env.ai.local` file with owner-only permissions. Keep that file out of Git. Avoid shell history, command-line key arguments and variables prefixed with VITE_. Never share keys in a report.
+Follow [provider setup](../README.md#configure-ai-review-locally). Select `--provider openai|claude|gemini|ollama` with Smart or Full. Pass `--model` for a compatible override. Standard ignores AI credentials and makes no inference requests.
 
 ```sh
 npm run analyze -- --repo moinulhassan95/release-radar-demo \
@@ -20,7 +20,7 @@ npm run analyze -- --repo moinulhassan95/release-radar-demo \
 
 | Mode | Selection |
 | --- | --- |
-| standard (default) | Rules and source context only. No OpenAI request. |
+| standard (default) | Rules and source context only. No AI request. |
 | smart | Prioritize unresolved files, then weaker or multiple matches. Skip single high-confidence matches. |
 | full | Consider every supported source patch, starting with uncertain files. |
 
@@ -32,7 +32,7 @@ The CLI checks for distinct user actions and their dependencies in each patch. A
 
 ## What leaves the computer
 
-Smart and Full send a file path, limited diff, selected nearby code, declarations, dependency clues, short caller excerpts and current rule evidence to the [OpenAI Responses API](https://developers.openai.com/api/docs/guides/structured-outputs). The CLI requests structured output with storage disabled. Each selected file can incur one paid request. Pattern-based redaction is best effort. Use only public code you are authorized to share. Exported evidence may include short excerpts. Review before sharing.
+Smart and Full send a file path, limited diff, selected nearby code, declarations, dependency clues, short caller excerpts and current rule evidence to the selected provider. The CLI uses [OpenAI Responses](https://developers.openai.com/api/docs/guides/structured-outputs) with storage disabled, [Claude Messages](https://platform.claude.com/docs/en/build-with-claude/structured-outputs), [Gemini generateContent](https://ai.google.dev/api/generate-content) or [Ollama chat](https://docs.ollama.com/capabilities/structured-outputs). Hosted provider data policies vary. Each selected file may incur a paid request. Ollama checks the model locally before sending a patch. Pattern-based redaction is best effort. Use only public code you are authorized to share. Exported evidence may include short excerpts. Review before sharing.
 
 The CLI validates the response structure, accepts up to 12 findings per file and requires a quote from a changed line. These checks cannot establish that a proposed impact is correct. A model may infer incorrect business requirements. Keep a human reviewer in the loop.
 
@@ -48,7 +48,7 @@ See the [version 1.0 JSON Schema](report-v1.schema.json). Regenerate it with `np
 - `features` preserves rule evidence and suggested checks. `suggestions` contains separately attributed AI findings, sub-features, quoted evidence, impacts and tests with expected results.
 - A matching category on the same file is combined. A different category on an already classified file is flagged as conflicting for review. An unmatched category name is proposed and does not change the built-in rules.
 - `needsReview` retains rule abstentions unless a recognized medium- or high-confidence suggestion covers them. `conflicts` is separate. An empty model response never deletes a rule match.
-- `analysis` records selected and reviewed paths, errors, model, elapsed analysis time, token usage and estimated USD. Estimates use [GPT-4.1 mini pricing](https://developers.openai.com/api/docs/models/gpt-4.1-mini) of $0.40 per million uncached input tokens, $0.10 cached and $1.60 output at implementation time. Prices can change. Missing usage and failed requests may lead to undercounts.
+- `analysis` records selected and reviewed paths, errors, model, elapsed analysis time, token usage and estimated USD. The v1 model field uses a provider prefix for Claude, Gemini and Ollama. Unprefixed model IDs identify OpenAI for compatibility. Resume preserves this identifier. Cost is null for other hosted models and zero for local Ollama. Default OpenAI estimates use [GPT-4.1 mini pricing](https://developers.openai.com/api/docs/models/gpt-4.1-mini) of $0.40 per million uncached input tokens, $0.10 cached and $1.60 output at implementation time. Prices can change. Missing usage and failed requests may lead to undercounts.
 
 ## Reproduce the evaluation
 
@@ -57,6 +57,8 @@ npm run benchmark
 npm run benchmark -- --ai smart
 npm run benchmark -- --ai full
 ```
+
+The benchmark accepts the same provider and model flags. Give each run its own output directory, for example `npm run benchmark -- --ai full --provider claude --output reports/claude-run`. Benchmark runs do not change the expected classifications.
 
 Each command reads the same six [public demo comparisons](https://github.com/moinulhassan95/release-radar-demo#additional-evaluation-cases). The last two commands use paid requests. Results go in `reports/benchmark/<mode>/`. Use `--output reports/another-run` for a new set. Each case changes one file. The [expected labels](../cli/cases.ts) stay outside the prompt. Count each known category once per file, including original rule matches. Needs review is an abstention. Proposed categories are excluded. Exact matches include the two negative cases.
 

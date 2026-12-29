@@ -24,7 +24,7 @@ Analysis runs in the browser using public GitHub data. Missing source files, par
 
 ## Export a report
 
-Choose **Export JSON** after analysis finishes to download the complete comparison. For optional AI classification, use the [local CLI](docs/ai-analysis.md) with your own OpenAI API key. AI review sends selected public code excerpts to OpenAI and can incur charges. Live comparisons run deterministic rules.
+Choose **Export JSON** after analysis finishes to download the complete comparison. Live comparisons use deterministic rules. For optional AI review, [configure the CLI](#configure-ai-review-locally) with OpenAI, Claude, Gemini or Ollama.
 
 ## Review a saved report
 
@@ -38,7 +38,7 @@ The file stays in your browser. Importing an existing report makes no AI request
 
 ## Run locally
 
-Use Node.js 24 and npm. Standard analysis requires no OpenAI key.
+Use Node.js 24 and npm. Standard analysis requires no AI key.
 
 ```sh
 npm ci
@@ -46,6 +46,86 @@ npm run dev
 ```
 
 Run `npm test` for the automated tests and `npm run build` to type-check and build the static site in `dist/`. The [GitHub Actions workflow](.github/workflows/pages.yml) tests and builds pushes to `main` before deploying to GitHub Pages.
+
+## Configure AI review locally
+
+Use Node.js 24 and the [GitHub CLI](https://cli.github.com/). From a terminal, clone the repository once. If you already have a checkout, start in its root and run `npm ci`.
+
+```sh
+gh auth login
+gh repo clone moinulhassan95/release-radar
+cd release-radar
+npm ci
+gh auth status
+```
+
+**Choose one provider.** Standard mode runs without AI. Smart sends up to ten uncertain files by default. Full reviews every eligible changed file unless you set `--max-files`. The examples below use a single-file comparison. Hosted providers receive selected public code excerpts and may charge for each request. Only analyze code you are authorized to share.
+
+### Hosted provider keys
+
+For OpenAI, Claude or Gemini, set the matching environment variable in your shell or add it to `.env.ai.local` in the repository root. The shell takes precedence. To protect an existing file or create a new one on macOS or Linux, run these commands and then edit the file in a text editor.
+
+```sh
+touch .env.ai.local
+chmod 600 .env.ai.local
+```
+
+Copy **only the line for your chosen provider**, replacing the placeholder. The file is ignored by Git. Never put keys in a command, a `VITE_` variable, a report or the website.
+
+```dotenv
+OPENAI_API_KEY=replace_with_your_openai_key
+ANTHROPIC_API_KEY=replace_with_your_anthropic_key
+GEMINI_API_KEY=replace_with_your_gemini_key
+```
+
+### OpenAI
+
+Create an [OpenAI API key](https://platform.openai.com/api-keys) and set `OPENAI_API_KEY`. The default model is `gpt-4.1-mini`. Existing AI commands that omit `--provider` continue to use OpenAI.
+
+```sh
+npm run analyze -- --repo moinulhassan95/release-radar-demo --from v1.8.0 --to v1.9.0 --ai full --provider openai
+```
+
+### Claude
+
+Create an [Anthropic API key](https://platform.claude.com/settings/keys) and set `ANTHROPIC_API_KEY`. The default is `claude-haiku-5-5`. The CLI also accepts `--provider anthropic`.
+
+```sh
+npm run analyze -- --repo moinulhassan95/release-radar-demo --from v1.8.0 --to v1.9.0 --ai full --provider claude
+```
+
+### Gemini
+
+Create a [Gemini API key in Google AI Studio](https://aistudio.google.com/apikey) and set `GEMINI_API_KEY`. The default is `gemini-3.5-flash-lite`.
+
+```sh
+npm run analyze -- --repo moinulhassan95/release-radar-demo --from v1.8.0 --to v1.9.0 --ai full --provider gemini
+```
+
+### Ollama
+
+[Install Ollama](https://ollama.com/download). No AI key is needed. Start the desktop app or run the following in a separate terminal if the service is not already running. For [local-only operation](https://docs.ollama.com/faq), disable cloud features on the server.
+
+```sh
+OLLAMA_NO_CLOUD=1 ollama serve
+```
+
+In the project terminal, install a local model and run the review. The CLI uses the loopback service at `http://127.0.0.1:11434` and rejects remote models. GitHub access is still required for the public comparison.
+
+```sh
+ollama pull qwen3:8b
+ollama list
+npm run analyze -- --repo moinulhassan95/release-radar-demo --from v1.8.0 --to v1.9.0 --ai full --provider ollama --model qwen3:8b
+```
+
+### Review the results
+
+The CLI prints a timestamped JSON path under `reports/`. Open [Release Radar](https://moinulhassan95.github.io/release-radar/), choose **Import JSON** and select the file. Compare the rules and suggestions, then expand **Report details and coverage** to see the model and token counts.
+
+- Override a default with `--model MODEL_ID`. Choose a model that supports structured JSON output and is available to your account or local installation.
+- Resume an incomplete run with `npm run analyze -- --resume reports/partial.json`, substituting the actual saved path. A resume keeps the same provider and model. For a different provider, start a fresh run.
+- A missing key leaves the rules available. There is no fallback to another provider. For an API error, verify the selected key, model access and quota. For Ollama, check that the service is running and the model appears in `ollama list`.
+- The CLI estimates cost for the default OpenAI model only. Ollama has no hosted API fee. Other models show unavailable cost. See [analysis limits and benchmarking](docs/ai-analysis.md).
 
 ## Technical documentation
 

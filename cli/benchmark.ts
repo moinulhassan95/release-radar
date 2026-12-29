@@ -1,3 +1,4 @@
+import { ConfigurationError, selectProvider } from "./providers";
 import { parseArgs } from "node:util";
 import { existsSync, writeFileSync } from "node:fs";
 import { analyze } from "./analysis";
@@ -7,6 +8,8 @@ import { cases } from "./cases";
 
 const { values } = parseArgs({
   options: {
+    provider: { type: "string" },
+    model: { type: "string" },
     ai: { type: "string", default: "standard" },
     output: { type: "string", default: "reports/benchmark" },
   },
@@ -14,14 +17,18 @@ const { values } = parseArgs({
 const mode = values.ai;
 if (!["standard", "smart", "full"].includes(mode))
   throw Error("Choose standard, smart or full.");
-const ask = getClient(mode !== "standard");
+if (mode === "standard" && (values.provider || values.model))
+  throw new ConfigurationError("Select smart or full for AI benchmarks.");
+const selection = selectProvider(values.provider, values.model);
+const ask = mode === "standard" ? undefined : getClient(selection);
 if (mode !== "standard" && !ask)
-  throw Error("Set OPENAI_API_KEY locally before benchmarking AI.");
+  throw Error("Configure the selected provider key before benchmarking AI.");
 const folder = values.output + "/" + mode;
 if (existsSync(folder))
   throw Error("Choose a new --output directory for this run.");
 
 const rows = [];
+let knownCost = true;
 let tp = 0,
   fp = 0,
   fn = 0,
@@ -45,6 +52,7 @@ for (const item of cases) {
     {
       mode: mode as "standard" | "full" | "smart",
       maxChars: 6000,
+      selection,
     },
     ask,
   );
@@ -71,6 +79,7 @@ for (const item of cases) {
   duplicates += tests.length - new Set(tests).size;
   inputTokens += report.analysis.inputTokens;
   outputTokens += report.analysis.outputTokens;
+  if (report.analysis.estimatedUsd === null) knownCost = false;
   estimatedUsd += report.analysis.estimatedUsd ?? 0;
   elapsedMs += report.analysis.elapsedMs;
   rows.push({
@@ -95,7 +104,8 @@ const metrics = {
   duplicates,
   inputTokens,
   outputTokens,
-  estimatedUsd,
+  model: mode === "standard" ? null : selection.label,
+  estimatedUsd: mode !== "standard" && !knownCost ? null : estimatedUsd,
   elapsedMs,
   precision: tp + fp ? tp / (tp + fp) : null,
   recall: tp / (tp + fn),

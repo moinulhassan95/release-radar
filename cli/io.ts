@@ -3,7 +3,7 @@ import { dirname, extname } from "node:path";
 import { repository } from "../src/github";
 import { reportSchema } from "./validate";
 import { type buildReport, serializeReport } from "../src/report";
-import { openAI } from "./openai";
+import { createClient, keys, type Selection } from "./providers";
 import { redact } from "./prompt";
 
 export function reportPath(repo: string, from: string, to: string, mode: string, now = new Date()) {
@@ -14,12 +14,11 @@ export function reportPath(repo: string, from: string, to: string, mode: string,
   return `reports/${safe(owner)}_${safe(name)}_${safe(from)}_to_${safe(to)}_${mode}_${timestamp}.json`;
 }
 
-export function getClient(enabled: boolean) {
-  if (!enabled) return;
-  if (!process.env.OPENAI_API_KEY && existsSync(".env.ai.local"))
-    process.loadEnvFile(".env.ai.local");
-  const key = process.env.OPENAI_API_KEY?.trim();
-  if (key) return openAI(key);
+export function getClient(selection: Selection) {
+  const name = keys[selection.provider];
+  if (!name) return createClient(selection);
+  if (!process.env[name] && existsSync(".env.ai.local")) process.loadEnvFile(".env.ai.local");
+  return createClient(selection, process.env[name]?.trim());
 }
 
 export function saveReport(
@@ -27,9 +26,11 @@ export function saveReport(
   report: ReturnType<typeof buildReport>,
 ) {
   if (extname(path) !== ".json") throw Error("Choose a .json output path.");
-  const key = process.env.OPENAI_API_KEY?.trim();
-  const text = serializeReport(report);
-  const safe = key ? text.replaceAll(key, "[REDACTED]") : text;
+  let safe = serializeReport(report);
+  for (const name of Object.values(keys)) {
+    const key = name && process.env[name]?.trim();
+    if (key) safe = safe.replaceAll(key, "[REDACTED]");
+  }
   const sanitized = JSON.parse(safe, (_, value) =>
     typeof value === "string" ? redact(value) : value,
   );

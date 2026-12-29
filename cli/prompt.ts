@@ -30,7 +30,7 @@ export function redact(input: string) {
       "[REDACTED]",
     )
     .replace(
-      /(?:sk-|gh[pousr]_|github_pat_|AKIA)[a-zA-Z0-9_-]{8,}/g,
+      /(?:AIza|sk-|gh[pousr]_|github_pat_|AKIA)[a-zA-Z0-9_-]{8,}/g,
       "[REDACTED]",
     )
     .replace(/Bearer\s+[^\s"']+/gi, "[REDACTED]")

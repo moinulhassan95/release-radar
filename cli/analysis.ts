@@ -1,3 +1,4 @@
+import { ConfigurationError, keys, selectProvider, type Selection } from "./providers";
 import type { Report } from "../src/importReport";
 import { ZodError } from "zod";
 import { callerIndex } from "../src/callers";
@@ -17,6 +18,7 @@ export type Options = {
   maxFiles?: number;
   maxChars: number;
   previous?: Report;
+  selection?: Selection;
 };
 
 export async function analyze(
@@ -33,7 +35,8 @@ export async function analyze(
     info.elapsedMs = Date.now() - start;
     return baseline;
   }
-  info.model = model;
+  const selection = options.selection ?? selectProvider();
+  info.model = selection.label;
   const types = dependencyIndex(sources);
   const graph = callerIndex(sources);
   const candidates = data.files
@@ -70,7 +73,7 @@ export async function analyze(
     const reviewed = new Set(prior.reviewed);
     if (!data.baseSha || !data.headSha || previous.repository !== data.repo ||
         previous.comparison.baseSha !== data.baseSha || previous.comparison.headSha !== data.headSha ||
-        prior.model !== model || prior.mode !== options.mode ||
+        prior.model !== selection.label || prior.mode !== options.mode ||
         reviewed.size !== prior.reviewed.length ||
         prior.reviewed.some(path => !info.selected.includes(path)) ||
         previous.suggestions.some(item => !reviewed.has(item.filename))) {
@@ -84,7 +87,7 @@ export async function analyze(
   }
   const remaining = selected.filter(({ file }) => !info.reviewed.includes(file.filename));
   if (!ask && remaining.length)
-    info.errors.push("Missing OPENAI_API_KEY. Deterministic results retained.");
+    info.errors.push("Missing " + keys[selection.provider] + ". Deterministic results retained.");
   if (ask) {
     let consecutiveFailures = 0;
     for (const [index, { file, rules }] of remaining.entries()) {
@@ -117,6 +120,14 @@ export async function analyze(
           typeof error.status === "number"
             ? error.status
             : 0;
+        if (error instanceof ConfigurationError) {
+          info.errors.push(error.message);
+          break;
+        }
+        if (selection.provider === "ollama" && (status === 404 || error instanceof TypeError)) {
+          info.errors.push("Check that Ollama is running and the local model is installed.");
+          break;
+        }
         const reason = status ? "API error " + status
           : error instanceof ZodError ? "Invalid response structure"
           : error instanceof SyntaxError ? "Invalid response JSON"
@@ -126,7 +137,7 @@ export async function analyze(
         info.errors.push(file.filename + " · " + reason);
         // Invalid findings are local to this file. Stop only on service failures.
         consecutiveFailures = reason.startsWith("Request failed") || status ? consecutiveFailures + 1 : 0;
-        if ([401, 403, 429].includes(status) || consecutiveFailures >= 3) break;
+        if ([400, 401, 403, 404, 429].includes(status) || consecutiveFailures >= 3) break;
       }
       onProgress?.(index + 1, remaining.length);
     }
@@ -135,8 +146,9 @@ export async function analyze(
     info.status = info.reviewed.length ? "partial" : "failed";
   else if (info.skipped.length) info.status = "partial";
   // Standard GPT-4.1 mini rates per million tokens. See docs/ai-analysis.md.
-  info.estimatedUsd =
-    ((info.inputTokens - info.cachedTokens) * 0.4 +
+  info.estimatedUsd = selection.provider === "ollama" ? 0
+    : selection.label !== model ? null
+    : ((info.inputTokens - info.cachedTokens) * 0.4 +
       info.cachedTokens * 0.1 +
       info.outputTokens * 1.6) /
     1e6;
