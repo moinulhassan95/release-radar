@@ -3,20 +3,10 @@ import { createRoot } from "react-dom/client";
 import { comparison, github, repository } from "./github";
 import { areaNames, groupFiles } from "./areas";
 import { contextFiles, loadSources, type Progress } from "./context";
+import { buildReport, comparisonData, serializeReport, type Comparison, type CompareResponse } from "./report";
 import "./style.css";
 
-type ChangedFile = {
-  filename: string;
-  status: string;
-  additions: number;
-  deletions: number;
-  blob_url: string;
-  patch?: string;
-};
-
 const demo = { repo: "moinulhassan95/release-radar-demo", base: "v1.0.0", head: "v1.7.0" };
-
-type Report = typeof demo & { files: ChangedFile[] };
 
 type Choice = { value: string; label: string };
 type Mode = "tags" | "commits" | "manual";
@@ -52,7 +42,7 @@ function App() {
   const [head, setHead] = useState(demo.head);
   const [choices, setChoices] = useState<Choice[]>([]);
   const [mode, setMode] = useState<Mode>("manual");
-  const [report, setReport] = useState<Report>();
+  const [report, setReport] = useState<Comparison>();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState("");
@@ -91,12 +81,11 @@ function App() {
           setBase(base);
           setHead(head);
         }
-        const data = await github<{ files?: ChangedFile[] }>(
+        const data = await github<CompareResponse>(
           repo,
           "compare/" + comparison(base, head),
         );
-        if (!data.files) throw Error("GitHub did not return a file list.");
-        setReport({ repo, base: base.trim(), head: head.trim(), files: data.files });
+        setReport(comparisonData(repo, base, head, data));
         setFilter("");
       }
     } catch (error) {
@@ -112,7 +101,7 @@ function App() {
     void run("demo");
   }, []);
 
-  const [context, setContext] = useState<Progress & { report: Report }>();
+  const [context, setContext] = useState<Progress & { report: Comparison }>();
   const candidates = useMemo(() => report ? contextFiles(report.files) : [], [report]);
   useEffect(() => {
     if (!report || !candidates.length) return;
@@ -128,6 +117,16 @@ function App() {
   const checked = Math.min(progress?.checked ?? 0, candidates.length);
   const dependencies = (progress?.total ?? candidates.length) - candidates.length;
   const groups = useMemo(() => groupFiles(report?.files ?? [], sources), [report, sources]);
+  function exportReport() {
+    if (!report) return;
+    const json = serializeReport(buildReport(report, sources ?? new Map()));
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+    link.download = report.repo.replace("/", "-") + "-report.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
   const patchCount = (report?.files ?? []).filter((file) => file.patch).length;
   const visible = (report?.files ?? []).filter((f) =>
     f.filename.toLowerCase().includes(filter.toLowerCase()),
@@ -213,7 +212,11 @@ function App() {
         <p role="status">{busy && !report ? "Loading comparison…" : message}</p>
       </form>
       {report && <section>
-        <small>{report.repo === demo.repo ? "DEMO COMPARISON" : "GITHUB COMPARISON"}</small>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <small>{report.repo === demo.repo ? "DEMO COMPARISON" : "GITHUB COMPARISON"}</small>
+          <button type="button" disabled={busy || (candidates.length > 0 && !progress?.complete)}
+            onClick={exportReport}>Export JSON</button>
+        </div>
         <h2>
           {report.repo}{" "}
           <span>

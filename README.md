@@ -22,9 +22,13 @@ The browser first checks file paths and changed lines. It then loads eligible so
 
 Analysis runs in the browser using public GitHub data. Missing source files, partial diffs, and indirect calls can limit coverage.
 
+## Export a report
+
+Choose **Export JSON** after analysis finishes to download the complete comparison. For optional AI classification, use the [local CLI](docs/ai-analysis.md) with your own OpenAI API key. AI review sends selected public code excerpts to OpenAI and can incur charges. The website uses deterministic rules only.
+
 ## Run locally
 
-Use Node.js 24 and npm. No API key is required.
+Use Node.js 24 and npm. Standard analysis requires no OpenAI key.
 
 ```sh
 npm ci
