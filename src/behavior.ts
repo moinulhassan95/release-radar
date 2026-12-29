@@ -38,6 +38,14 @@ export function behaviorNote(patch: string) {
 }
 
 const signals: [string, RegExp][] = [
+  ["Home screen widgets", /\b(?:\w*Widget\w*\.(?:enqueue\w*|update\w*|reload\w*)|updateAppWidget|reloadAllTimelines)\s*\(/],
+  ["Background tasks and sync", /\b(?:enqueueWork|enqueueUniqueWork|enqueuePeriodicWork|registerBGTask)\s*\(/],
+  ["App lifecycle and state restoration", /\b(?:activationState|sceneDidBecomeActive|sceneWillResignActive|sceneDidEnterBackground|onResume|onPause)\b|\bfunc\s+windowScene\s*\(/],
+  ["Settings and appearance", /\b(?:userInterfaceStyle|overrideUserInterfaceStyle|applyTheme\w*|setNightMode)\b/],
+  ["Analytics and crash reporting", /\b(?:record|send|track|log)\w*(?:Telemetry|Analytics|Event)\s*\(/],
+  ["Deep links and navigation", /\b(?:startActivity(?:ForResult)?|navigateTo\w*|\w*ActivityStarter)\s*\(/],
+  ["User interface", /\b(?:getItemId|findItem|setVisible)\s*\(|\bR\.id\./],
+  ["Media playback and controls", /\b(?:PlayerStatus|PlaybackState|PlayerState)\.(?:STOPPED|PAUSED|PLAYING|STATE_\w+)\b/],
   ["Authentication", /\b(?:signedIn|sessionEnds|sessionExpired|requireLogin|unlock|authenticate)\b/i],
   ["Biometrics and secure storage", /fingerprint|biometric|faceId/i],
   ["Payments and checkout", /\b(?:refund\w*|chargeCard|charged|checkout|charge|payNow)\b/i],

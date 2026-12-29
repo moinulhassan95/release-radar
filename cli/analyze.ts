@@ -27,6 +27,7 @@ async function main() {
       "max-files": { type: "string" },
       "max-chars": { type: "string", default: "6000" },
       help: { type: "boolean" },
+      "release-context": { type: "boolean" },
     },
   });
   const previous = values.resume
@@ -52,6 +53,7 @@ async function main() {
       "npm run analyze -- --repo owner/name --from v1 --to v2 [--ai standard|smart|full] [--provider openai|claude|gemini|ollama] [--model ID] [--max-files N] [--max-chars 6000] [--output reports/report.json]",
     );
     console.log("npm run analyze -- --resume reports/partial.json");
+    console.log("Experimental --release-context uses release-wide evidence without rule predictions in Full mode.");
     console.log("Smart defaults to 10 files. Full reviews all eligible files. Use --max-files 1–300 to limit paid requests.");
     console.log("Omit --output to save a timestamped JSON file under reports/ with the repository, references and mode.");
     if (!values.help) process.exitCode = 1;
@@ -59,6 +61,7 @@ async function main() {
   }
   if (mode === "standard" && (values.provider || values.model))
     throw new ConfigurationError("Choose --ai smart or --ai full when selecting a provider or model.");
+  if (values["release-context"] && mode !== "full") throw new ConfigurationError("--release-context requires --ai full.");
   const selection = selectProvider(values.provider, values.model, previous?.analysis.model);
   if (mode !== "standard") console.log("Using", selection.provider, "·", selection.model);
   const output = values.output ?? reportPath(repo, from, to, mode);
@@ -78,7 +81,7 @@ async function main() {
   const result = await analyze(
     data,
     sources,
-    { mode, maxFiles, maxChars, previous, selection },
+    { mode, maxFiles, maxChars, previous, selection, releaseContext: values["release-context"] },
     mode === "standard" ? undefined : getClient(selection),
     (done, total) => console.log("AI review", done, "of", total),
   );

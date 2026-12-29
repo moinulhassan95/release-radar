@@ -69,3 +69,33 @@ Each command reads the same six [public demo comparisons](https://github.com/moi
 | Full | 4/6 | 4 / 1 / 2 | 80% | 66.7% | 72.7% | 13.1 s | 0.003006 |
 
 These are single-run results from a deliberately small challenge set. Time excludes GitHub retrieval. Smart reviewed four files and Full reviewed six. Both recovered payment retries and recognized authentication in the shared handler, but missed networking and checkout there. Both retained a false payment match from an inert string. The Full run suggested checks for success on attempts four or five and failure after five. Testing simulated HTTP errors requires calling the handler directly because the demo screen passes a fixed success status. No exact duplicate scenarios were found within a file. Similar wording and business relevance still require manual review.
+
+### Score saved reports offline
+
+Run from the project root. No provider key, GitHub connection or new inference is needed. Pass individual report files or shell globs. Choose a new output filename each time or omit the output option for terminal results.
+
+```sh
+npm run benchmark:score -- reports/*v2.0.0_full*.json --output reports/demo-scores.json
+npm run benchmark:score -- --expect benchmarks/single.json reports/benchmark/*/v*.json
+npm run benchmark:score -- --expect benchmarks/independent.json reports/replay/case-*.json
+```
+
+The default suite freezes the demo v2.0.0 evaluation. The single-file suite covers the six original demo comparisons. The independent suite contains provisional labels for six public mobile changes. To reproduce one, run `npm run analyze -- --repo OWNER/REPO --from BASE_SHA --to HEAD_SHA --ai standard --output reports/replay/case-1.json` using the corresponding case values. For your own suite, copy the fixture structure and label every changed path before looking at predictions. Use empty arrays for negative controls. Repository, commit IDs and path sets must match.
+
+Exact means the entire category set matched. Multi counts exact matches among files with multiple expected categories. Precision, recall and F1 pool individual labels. Undefined ratios display as a dash. Proposed categories and Needs review are abstentions. AI and rules are compared on the same reviewed paths. Combined takes their union and falls back to rules for unreviewed paths in all-file results.
+
+JSON includes each file’s labels, unreviewed paths, costs and changes since the previous complete report for the same repository, commits, mode and model. Regressions include both lost correct labels and new false positives. Standard uses all paths. AI history uses shared reviewed paths. Totals use only the latest complete run per case and model within each mode. Partial runs remain visible. Resumed costs already include earlier requests. Unknown prices stay null.
+
+### Linked changes and the Compare checklist
+
+Smart and Full include short, redacted excerpts from up to four other eligible changes sharing code identifiers or resource IDs. The related excerpts use at most 14% of the file input character budget. They are hints, not proof of a call. Only changed lines in the file under review can support a finding. Typed receivers can connect callers across two hops in loaded sources. Ambiguous bindings and duplicate type names remain unresolved.
+
+Compare builds a checklist at import time. For AI-reviewed files it sets aside unconfirmed low-confidence rules and enclosing-declaration hints. An AI-only category needs supporting evidence, at least medium confidence and an existing category. Agreed categories and stronger rule evidence remain. Unreviewed files retain their rules. Inspect held categories under Needs review. Original rules, AI suggestions and their sources remain visible.
+
+The offline scorer reports both the raw union (combined) and the current checklist policy (reconciled), including for historical reports. Compare the old union to the new checklist when assessing a change in policy. Scores measure category sets, not the quality of individual test steps.
+
+### Experimental Full review with release context
+
+Use `--ai full --release-context` to evaluate the alternative review strategy. It shares a bounded overview of selected patches and up to four redacted commit subjects with each file review. Large changes are sampled, prioritizing both sides of the diff and failure branches. Context includes surrounding code from up to four hunks. Each finding must still cite a changed line from its own file. The provider receives the category vocabulary without the rule predictions. The default Full strategy remains rule-guided.
+
+The overview uses up to 22% of the character budget and may omit files or branches. It does not resolve contradictions between individual responses. Use a separate output directory for experiments and repeat the flag on resume. Version 1 reports do not record this experimental switch.

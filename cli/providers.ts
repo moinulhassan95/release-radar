@@ -63,7 +63,7 @@ const ollama = "http://127.0.0.1:11434/api";
 export function createClient({ provider, model }: Selection, key?: string): Ask | undefined {
   if (provider === "ollama") {
     let local = false;
-    return async (input, ids) => {
+    return async (input, ids, system = instructions) => {
       if (!local) {
         const info = await post(ollama + "/show", { model }, {});
         if (info.remote_model || info.remote_host)
@@ -72,7 +72,7 @@ export function createClient({ provider, model }: Selection, key?: string): Ask 
       }
       const data = await post(ollama + "/chat", {
         model, stream: false, format: portableSchema(ids),
-        messages: [{ role: "system", content: instructions }, { role: "user", content: input }],
+        messages: [{ role: "system", content: system }, { role: "user", content: input }],
         options: { temperature: 0, num_predict: 4800, num_ctx: 16384 },
       }, {}, 300000);
       return {
@@ -83,9 +83,9 @@ export function createClient({ provider, model }: Selection, key?: string): Ask 
   }
   if (!key) return;
   if (provider === "openai") return openAI(key, model);
-  if (provider === "claude") return async (input, ids) => {
+  if (provider === "claude") return async (input, ids, system = instructions) => {
     const data = await post("https://api.anthropic.com/v1/messages", {
-      model, system: instructions, messages: [{ role: "user", content: input }],
+      model, system, messages: [{ role: "user", content: input }],
       max_tokens: 4800, output_config: { format: { type: "json_schema", schema: portableSchema(ids) } },
     }, { "x-api-key": key, "anthropic-version": "2023-06-01" });
     const usage = data.usage;
@@ -97,9 +97,9 @@ export function createClient({ provider, model }: Selection, key?: string): Ask 
       cached, output: usage?.output_tokens ?? 0,
     };
   };
-  return async (input, ids) => {
+  return async (input, ids, system = instructions) => {
     const data = await post("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
-      systemInstruction: { parts: [{ text: instructions }] },
+      systemInstruction: { parts: [{ text: system }] },
       contents: [{ role: "user", parts: [{ text: input }] }],
       generationConfig: {
         responseMimeType: "application/json", responseJsonSchema: portableSchema(ids), maxOutputTokens: 4800,

@@ -12,7 +12,7 @@ export type Completion = {
   cached: number;
   output: number;
 };
-export type Ask = (input: string, evidenceIds?: string[]) => Promise<Completion>;
+export type Ask = (input: string, evidenceIds?: string[], system?: string) => Promise<Completion>;
 
 export function responseSchema(evidenceIds?: string[]) {
   // Only offer IDs that resolve to executable lines in this patch.
@@ -34,10 +34,10 @@ export function openAI(key: string, selectedModel = model): Ask {
     timeout: 45000,
     logLevel: "off",
   });
-  return async (input, evidenceIds) => {
+  return async (input, evidenceIds, system = instructions) => {
     const response = await client.responses.create({
       model: selectedModel,
-      instructions,
+      instructions: system,
       input,
       store: false,
       max_output_tokens: 4800,

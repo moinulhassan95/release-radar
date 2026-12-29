@@ -32,6 +32,8 @@ export async function getComparison(input: string, base: string, head: string) {
     await api(root + "/compare/" + range),
   );
   const data = comparisonData(repo, base, head, result);
+  const commits = result.commits as { commit?: { message?: string } }[] | undefined;
+  data.subjects = (commits ?? []).map(item => item.commit?.message?.split("\n")[0] ?? "").filter(Boolean);
   if (!data.headSha) {
     const commit = JSON.parse(
       await api(root + "/commits/" + encodeURIComponent(head.trim())),

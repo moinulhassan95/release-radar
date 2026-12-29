@@ -30,6 +30,7 @@ export function ImportedReport({ report }: { report: Report }) {
       ? row.rules.some(rule => rule.category === "Needs review") : pending.has(row.filename)),
     "Not reviewed by AI": rows.filter(row => !reviewed.has(row.filename)),
   };
+  if (compare) matches["Needs review"] = rows.filter(row => pending.has(row.filename) || row.held.length);
   function showFiles(name: Filter, search = "") {
     setFilter(name);
     setQuery(search);
@@ -47,6 +48,7 @@ export function ImportedReport({ report }: { report: Report }) {
       <strong>{report.repository} · {comparison.base} → {comparison.head}</strong>
       <p>Imported locally · {files.length} changed files · {analysis.mode} · {analysis.status}</p>
       {!standard && <p>{reviewed.size} of {selected.size} selected files reviewed by AI · {analysis.skipped.length} skipped by limit</p>}
+      {!standard && <p>{files.length - reviewed.size} of {files.length} changed files without AI review. Verify critical journeys and any conflicting test outcomes manually.</p>}
       {standard && <p>Rules only. Import a Smart or Full report to compare with AI.</p>}
       {analysis.errors.map((error, i) => <p className="text-rose-800" key={i}>{error}</p>)}
       {coverage.atFileLimit && <p>GitHub file limit reached. More files may have changed.</p>}
@@ -79,7 +81,7 @@ export function ImportedReport({ report }: { report: Report }) {
           <b aria-live="polite">{completed} of {tests.length} checked</b>
         </div>
         <p>{plan.length} feature areas · Check off tests as you run them. Progress lasts until you leave this report.</p>
-        {compare && <p>AI and rule suggestions can both be wrong. Verify them against the change.</p>}
+        {compare && <p>Compare keeps agreed findings and stronger evidence. Check disputed hints under Needs review before adding tests.</p>}
         <a className="review-link" href="#file-review">Review files and evidence ↓</a>
         {!tests.length && <p>No specific tests suggested. Inspect the changed files before sign-off.</p>}
         {plan.map(({ category, checks }, index) => (
@@ -123,11 +125,12 @@ export function ImportedReport({ report }: { report: Report }) {
         <input type="search" aria-label="Search files or features" placeholder="Search files or features"
           value={query} onChange={event => setQuery(event.target.value)} />
         <p className="my-3" role="status">{visible.length} of {files.length} files shown</p>
-        {visible.map(({ filename, additions, deletions, rules, findings, missed, added, agreed }, index) =>
+        {visible.map(({ filename, additions, deletions, rules, findings, missed, added, agreed, held }, index) =>
           <details className="review-file" key={filename} open={index === 0}>
             <summary>
               {filename} <span className="font-normal">+{additions} −{deletions}</span>
               {matches["Needs review"].some(row => row.filename === filename) && <span className="block text-amber-900">Needs review · Trace this change manually</span>}
+              {compare && held.length > 0 && <span className="block text-amber-900">Outside the checklist · Verify {held.join(", ")}</span>}
               {compare && added.length > 0 && <span className="block text-emerald-800">AI added · {added.join(", ")}</span>}
               {compare && missed.length > 0 && <span className="block text-amber-900">Rules only · {missed.join(", ")}</span>}
               {compare && agreed.length > 0 && <span className="block text-slate-700">Agreed · {agreed.join(", ")}</span>}

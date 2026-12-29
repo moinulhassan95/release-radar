@@ -1,0 +1,144 @@
+{
+  "policy": "Provisional labels assigned from parent diffs before inference. Score directly changed responsibilities per file, including removed behavior. Test scaffolding counts only as automated tests. Exclude incidental logging and unchanged entry points.",
+  "cases": [
+    {
+      "repository": "TeamNewPipe/NewPipe",
+      "base": "4221c9e2c6209c6b2e26151abad6ead01bca9609",
+      "head": "f707a68bf9ac541434c2a930a19285025d91aacb",
+      "check": "Trigger an exit while another app is foregrounded. Verify no restart or foreground jump.",
+      "expected": {
+        "app/src/main/java/org/schabi/newpipe/ExitActivity.kt": [
+          "App lifecycle and state restoration"
+        ]
+      }
+    },
+    {
+      "repository": "TeamNewPipe/NewPipe",
+      "base": "b7752edead8229299f8fee45d73b684e78aeff4e",
+      "head": "d5273d0a4d0af46c966efa0d72cfde6e57868e16",
+      "check": "Check automatic subtitle labels with and without an existing suffix in two locales. Verify manual tracks are unchanged.",
+      "expected": {
+        "app/src/main/java/org/schabi/newpipe/player/helper/PlayerHelper.java": [
+          "Captions and media tracks",
+          "Localization"
+        ]
+      }
+    },
+    {
+      "repository": "tasks/tasks",
+      "base": "6bb8f2bbe847973db1d0548cc7a38c45e24bf62d",
+      "head": "5419867cd9b33b175c0f6bd38689a1a0957b1fbc",
+      "check": "Select locked and unlocked themes. Verify paywall routing, cancellation, saved theme and restart behavior.",
+      "expected": {
+        "app/src/main/java/org/tasks/TasksApplication.kt": [
+          "Settings and appearance"
+        ],
+        "app/src/main/java/org/tasks/dialogs/ThemePickerDialog.kt": [
+          "Settings and appearance",
+          "User interface",
+          "Subscriptions and purchases"
+        ],
+        "app/src/main/java/org/tasks/injection/ActivityModule.kt": [
+          "Settings and appearance"
+        ],
+        "app/src/main/java/org/tasks/preferences/fragments/LookAndFeel.kt": [
+          "Settings and appearance",
+          "Subscriptions and purchases"
+        ],
+        "app/src/main/java/org/tasks/preferences/fragments/LookAndFeelHiltViewModel.kt": [
+          "Settings and appearance",
+          "Subscriptions and purchases"
+        ],
+        "app/src/main/java/org/tasks/themes/ThemeBase.java": [
+          "Settings and appearance"
+        ]
+      }
+    },
+    {
+      "repository": "tasks/tasks",
+      "base": "439476cff45b2b9c019edaebef545d9243b55930",
+      "head": "37c1e118d6d3d49aa2b6cae47e0f3c269288ee45",
+      "check": "Share multiple files into a new task, reopen the editor and verify each attachment persists once.",
+      "expected": {
+        "app/src/main/java/com/todoroo/astrid/files/FilesControlSet.kt": [
+          "Sharing and file exchange"
+        ],
+        "app/src/main/java/org/tasks/ui/TaskEditViewModel.kt": [
+          "Sharing and file exchange",
+          "Data storage"
+        ]
+      }
+    },
+    {
+      "repository": "signalapp/Signal-iOS",
+      "base": "a3fbebfa5feeb15837560a52b52bddf4eb6e68d4",
+      "head": "c400d560d2fe2100680317441448f123ec8c1b4f",
+      "check": "Navigate links with VoiceOver in both directions. Verify messages without links, cell reuse and link activation.",
+      "expected": {
+        "Signal/ConversationView/Components/CVComponentBodyText.swift": [
+          "Accessibility"
+        ],
+        "Signal/ConversationView/Components/CVComponentMessage.swift": [
+          "Accessibility"
+        ],
+        "SignalUI/ConversationView/CVTextLabel.swift": [
+          "Accessibility"
+        ]
+      }
+    },
+    {
+      "repository": "signalapp/Signal-iOS",
+      "base": "9d0a72bf3bbad757e7639fbf6ecf72c535310ea4",
+      "head": "ed4b8a8dc1584dbe2569c6e896e6166f18b07d3b",
+      "check": "Open successive conversations from notifications and check that back navigation returns directly to the list.",
+      "expected": {
+        "Signal/src/ViewControllers/HomeView/HomeTabBarController.swift": [
+          "Deep links and navigation"
+        ]
+      }
+    },
+    {
+      "repository": "mattermost/mattermost-mobile",
+      "base": "fdaafbdd55e74c46fa3daa8f1e99c234559b017f",
+      "head": "558073d8413ad30109b756684edb5165986e2bbd",
+      "check": "Simulate a failed channel fetch on reconnect. Keep channel membership intact. Verify genuine removal separately.",
+      "expected": {
+        "app/actions/remote/entry/common.nomock.test.ts": [
+          "Automated tests"
+        ],
+        "app/actions/remote/entry/common.ts": [
+          "Networking",
+          "Messaging and chat"
+        ]
+      }
+    },
+    {
+      "repository": "mattermost/mattermost-mobile",
+      "base": "d25b724d8e8c0f67617201287fc5a2449e2b0e23",
+      "head": "efb21cf39e218ab82cf2814f85db116cb802fc79",
+      "check": "Fail the SSO exchange in both browser variants. Show the error instead of success or a spinner. Retry successfully.",
+      "expected": {
+        "app/actions/remote/session.test.ts": [
+          "Automated tests"
+        ],
+        "app/actions/remote/session.ts": [
+          "Authentication"
+        ],
+        "app/screens/sso/sso.test.tsx": [
+          "Automated tests"
+        ],
+        "app/screens/sso/sso_authentication.tsx": [
+          "Authentication",
+          "User interface"
+        ],
+        "app/screens/sso/sso_authentication_with_external_browser.tsx": [
+          "Authentication",
+          "User interface"
+        ],
+        "test/setup.ts": [
+          "Automated tests"
+        ]
+      }
+    }
+  ]
+}

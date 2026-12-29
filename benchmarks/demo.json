@@ -1,0 +1,144 @@
+{
+  "cases": [
+    {
+      "repository": "moinulhassan95/release-radar-demo",
+      "base": "f7e3222afd4a474559c2d0e03d209112ce1cae74",
+      "head": "1aca9a321752b1eba01540be939eae0221a69e57",
+      "expected": {
+        "README.md": [
+          "Documentation"
+        ],
+        "app.json": [
+          "Build and dependencies"
+        ],
+        "evaluation/v2.0.0.json": [
+          "Documentation"
+        ],
+        "modules/scenarios/android/src/main/java/demo/scenarios/Dispatch.kt": [
+          "Push and local notifications",
+          "Deep links and navigation"
+        ],
+        "modules/scenarios/android/src/main/java/demo/scenarios/Entitlement.kt": [
+          "Subscriptions and purchases"
+        ],
+        "modules/scenarios/android/src/main/java/demo/scenarios/FocusChange.kt": [
+          "Audio playback"
+        ],
+        "modules/scenarios/android/src/main/java/demo/scenarios/Revision.kt": [
+          "Background tasks and sync",
+          "Data storage"
+        ],
+        "modules/scenarios/android/src/main/java/demo/scenarios/ScenarioRunner.kt": [
+          "Audio playback",
+          "Subscriptions and purchases",
+          "Push and local notifications",
+          "Deep links and navigation",
+          "Background tasks and sync",
+          "Data storage"
+        ],
+        "modules/scenarios/ios/Adjustment.swift": [
+          "Payments and checkout"
+        ],
+        "modules/scenarios/ios/ResumePoint.swift": [
+          "Video playback"
+        ],
+        "modules/scenarios/ios/ScenarioRunner.swift": [
+          "Video playback",
+          "Payments and checkout",
+          "Biometrics and secure storage",
+          "Authentication",
+          "Camera and video capture",
+          "Permissions and privacy"
+        ],
+        "modules/scenarios/ios/Shutter.swift": [
+          "Camera and video capture",
+          "Permissions and privacy"
+        ],
+        "modules/scenarios/ios/Unlock.swift": [
+          "Biometrics and secure storage",
+          "Authentication"
+        ],
+        "package-lock.json": [
+          "Build and dependencies"
+        ],
+        "package.json": [
+          "Build and dependencies"
+        ],
+        "src/Archive.ts": [
+          "Data storage"
+        ],
+        "src/Basket.ts": [
+          "Payments and checkout",
+          "Authentication"
+        ],
+        "src/Buffer.ts": [
+          "Video playback",
+          "Streaming and buffering"
+        ],
+        "src/Door.ts": [
+          "Authentication",
+          "Biometrics and secure storage"
+        ],
+        "src/Focus.ts": [
+          "Audio playback"
+        ],
+        "src/Frame.ts": [
+          "Video playback"
+        ],
+        "src/Gate.ts": [
+          "Authentication",
+          "Payments and checkout",
+          "Subscriptions and purchases"
+        ],
+        "src/Inbox.ts": [
+          "Push and local notifications",
+          "Deep links and navigation"
+        ],
+        "src/Ledger.ts": [
+          "Payments and checkout"
+        ],
+        "src/Lens.ts": [
+          "Camera and video capture",
+          "Permissions and privacy"
+        ],
+        "src/Merge.ts": [
+          "Data storage",
+          "Background tasks and sync"
+        ],
+        "src/Plan.ts": [
+          "Subscriptions and purchases",
+          "Authentication"
+        ],
+        "src/Queue.ts": [
+          "Background tasks and sync",
+          "Networking"
+        ],
+        "src/Radius.ts": [
+          "Maps and location",
+          "Permissions and privacy"
+        ],
+        "src/Receipt.ts": [],
+        "src/Restore.ts": [
+          "Subscriptions and purchases"
+        ],
+        "src/Route.ts": [
+          "Deep links and navigation",
+          "Authentication"
+        ],
+        "src/Welcome.ts": [],
+        "src/Window.ts": [
+          "Subscriptions and purchases"
+        ],
+        "src/scenarios.ts": [
+          "User interface"
+        ],
+        "test/boundaries.test.ts": [
+          "Automated tests"
+        ],
+        "test/retry.test.ts": [
+          "Automated tests"
+        ]
+      }
+    }
+  ]
+}

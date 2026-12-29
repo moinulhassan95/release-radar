@@ -11,6 +11,7 @@ export type ChangedFile = {
 };
 export type Comparison = {
   repo: string;
+  subjects?: string[];
   base: string;
   head: string;
   baseSha: string | null;

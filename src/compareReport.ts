@@ -1,5 +1,7 @@
 import type { Report } from "./importReport";
 
+import { reconcile } from "./reconcile";
+
 export function compareReport(report: Report) {
   const reviewed = new Set(report.analysis.reviewed);
   return report.files.map(file => {
@@ -16,6 +18,6 @@ export function compareReport(report: Report) {
       : [];
     const added = [...suggested].filter(category => !categories.has(category));
     const agreed = [...suggested].filter(category => categories.has(category));
-    return { ...file, rules, findings, missed, added, agreed };
+    return { ...file, ...reconcile(report, file.filename), rules, findings, missed, added, agreed };
   });
 }

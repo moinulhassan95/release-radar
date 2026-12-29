@@ -1,0 +1,139 @@
+{
+  "revision": "af1e4cf2ed4154dc7ca220d1bd123a1ea092cdd1",
+  "policy": "Provisional reviewer labels from commit intent and diffs. Score changed responsibility per file, test files as tests, no-op stubs as empty, Needs review as abstention. No tuning after predictions.",
+  "cases": [
+    {
+      "repository": "AntennaPod/AntennaPod",
+      "base": "ea160c9943296b03b708643372aa2ceac24bc3be",
+      "head": "5e1757d609fa9ec56661e247cae7d1c472b2f049",
+      "check": "Clear a paused episode through each entry point. The home widget should stop showing the old episode.",
+      "expected": {
+        "app/src/main/java/de/danoeh/antennapod/activity/MainActivity.java": [
+          "Home screen widgets",
+          "Background tasks and sync"
+        ],
+        "app/src/main/java/de/danoeh/antennapod/ui/episodeslist/EpisodeMultiSelectActionHandler.java": [
+          "Home screen widgets",
+          "Background tasks and sync"
+        ],
+        "app/src/main/java/de/danoeh/antennapod/ui/episodeslist/FeedItemMenuHandler.java": [
+          "Home screen widgets",
+          "Background tasks and sync"
+        ],
+        "playback/service/src/main/java/de/danoeh/antennapod/playback/service/Media3PlaybackService.java": [
+          "Home screen widgets",
+          "Media playback and controls"
+        ]
+      }
+    },
+    {
+      "repository": "AntennaPod/AntennaPod",
+      "base": "83521ee4cb5876b810040da222373e1cf212c362",
+      "head": "112397b88539e52a095e485ece45df64c06b1729",
+      "check": "Verify the removed podcast shortcut is absent in episode, audio and video menus. Other actions should still work.",
+      "expected": {
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/episode/ItemPagerFragment.java": [
+          "User interface",
+          "Deep links and navigation"
+        ],
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/playback/audio/AudioPlayerFragment.java": [
+          "User interface",
+          "Deep links and navigation"
+        ],
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/playback/video/Media3VideoPlayerActivity.java": [
+          "User interface",
+          "Deep links and navigation"
+        ],
+        "app/src/main/res/menu/feeditem_options.xml": [
+          "User interface"
+        ],
+        "app/src/main/res/menu/mediaplayer.xml": [
+          "User interface"
+        ]
+      }
+    },
+    {
+      "repository": "mozilla-mobile/firefox-ios",
+      "base": "1cf1a164a3caaa947848a1dfc61959e0bb4fdcb7",
+      "head": "6e225af25624a06287007d3d3ab72f8707697ac2",
+      "check": "Change system appearance while foregrounded and after backgrounding. Only windows following the system should update.",
+      "expected": {
+        "BrowserKit/Sources/Common/Theming/DefaultThemeManager.swift": [
+          "Settings and appearance",
+          "App lifecycle and state restoration"
+        ],
+        "BrowserKit/Sources/Common/Theming/ThemeManager.swift": [
+          "Settings and appearance"
+        ],
+        "BrowserKit/Sources/Common/Theming/WidgetKitThemeManager.swift": [],
+        "BrowserKit/Tests/WebCompatReporterKitTests/MockThemeManager.swift": [
+          "Automated tests"
+        ],
+        "firefox-ios/Client/Application/SceneDelegate.swift": [
+          "Settings and appearance",
+          "App lifecycle and state restoration"
+        ],
+        "firefox-ios/firefox-ios-tests/Tests/ClientTests/DefaultThemeManagerTests.swift": [
+          "Automated tests"
+        ],
+        "firefox-ios/firefox-ios-tests/Tests/ClientTests/Mocks/MockThemeManager.swift": [
+          "Automated tests"
+        ]
+      }
+    },
+    {
+      "repository": "mozilla-mobile/firefox-ios",
+      "base": "e2b6f0960611ca365e48201e7198381b5422fb8f",
+      "head": "4cce3662a52cbe4a402676690efecf1b92fc86d3",
+      "check": "Open a pairing link over a full-screen view, dismiss it and repeat. Verify window selection, no crash and one flow-start telemetry event.",
+      "expected": {
+        "firefox-ios/Client.xcodeproj/project.pbxproj": [
+          "Build and dependencies"
+        ],
+        "firefox-ios/Client/Extensions/UIViewController+Extension.swift": [
+          "User interface"
+        ],
+        "firefox-ios/RustFxA/FxAWebViewController.swift": [
+          "Authentication",
+          "Embedded web content",
+          "Analytics and crash reporting"
+        ],
+        "firefox-ios/firefox-ios-tests/Tests/ClientTests/Extensions/UIViewControllerExtensionTests.swift": [
+          "Automated tests"
+        ],
+        "firefox-ios/firefox-ios-tests/Tests/ClientTests/FxAWebViewControllerTests.swift": [
+          "Automated tests"
+        ]
+      }
+    },
+    {
+      "repository": "bluesky-social/social-app",
+      "base": "ab54d4ce18392f4378872ca88360f1a1ed2ce0e9",
+      "head": "56d32f53f8c8c141dad306bcbd634a7bc494a827",
+      "check": "Open and scroll iOS advanced search filters, change a filter and dismiss. Verify bottom padding and default behavior in other dialogs.",
+      "expected": {
+        "src/components/Dialog/index.tsx": [
+          "User interface"
+        ],
+        "src/components/Dialog/types.ts": [
+          "User interface"
+        ],
+        "src/screens/Search/components/AdvancedSearchDialog/index.tsx": [
+          "User interface",
+          "Search and filtering"
+        ]
+      }
+    },
+    {
+      "repository": "bluesky-social/social-app",
+      "base": "75adbc39d3bc54ec80199b1d6e54c8985fd4c484",
+      "head": "0c22acb7a9290c6729915f8df738ae2aacc57286",
+      "check": "Long-press a post image. Check the position and icon of Copy image and verify that it still copies.",
+      "expected": {
+        "src/components/Post/Embed/ImageContextMenu.tsx": [
+          "User interface"
+        ]
+      }
+    }
+  ]
+}

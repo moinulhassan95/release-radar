@@ -1,6 +1,8 @@
 import { ConfigurationError, keys, selectProvider, type Selection } from "./providers";
 import type { Report } from "../src/importReport";
 import { ZodError } from "zod";
+import { releaseOverview } from "./release";
+import { relatedChanges } from "./related";
 import { callerIndex } from "../src/callers";
 import {
   analysisInfo,
@@ -9,7 +11,7 @@ import {
   type Suggestion,
 } from "../src/report";
 import { dependencyIndex, type Sources } from "../src/context";
-import { eligible, excerpt, redact } from "./prompt";
+import { eligible, excerpt, redact, releaseInstructions } from "./prompt";
 import { model, type Ask } from "./openai";
 import { evidenceLines, FindingError, validateAnswer } from "./validate";
 
@@ -17,6 +19,7 @@ export type Options = {
   mode: "standard" | "smart" | "full";
   maxFiles?: number;
   maxChars: number;
+  releaseContext?: boolean;
   previous?: Report;
   selection?: Selection;
 };
@@ -39,6 +42,7 @@ export async function analyze(
   info.model = selection.label;
   const types = dependencyIndex(sources);
   const graph = callerIndex(sources);
+
   const candidates = data.files
     .filter(eligible)
     .map((file) => {
@@ -62,6 +66,13 @@ export async function analyze(
     .sort((a, b) => a.priority - b.priority);
   const limit = options.maxFiles ?? (options.mode === "smart" ? 10 : candidates.length);
   const selected = candidates.slice(0, limit);
+  const files = selected.map(item => item.file);
+  const flow = options.mode === "full" && !!options.releaseContext;
+  const related = relatedChanges(flow ? files : data.files);
+  const overview = flow
+    ? releaseOverview(files.map(file => ({ ...file, filename: redact(file.filename), patch: redact(file.patch!) })),
+        (data.subjects ?? []).map(redact), Math.floor(options.maxChars * 0.22))
+    : "";
   info.selected = selected.map((item) => item.file.filename);
   info.skipped = candidates
     .slice(limit)
@@ -91,16 +102,18 @@ export async function analyze(
   if (ask) {
     let consecutiveFailures = 0;
     for (const [index, { file, rules }] of remaining.entries()) {
-      const input = excerpt(file, sources, options.maxChars, types, graph);
+      const input = excerpt(file, sources, options.maxChars - overview.length, types, graph, related(file.filename), flow);
       try {
         const ids = [...evidenceLines(input.patch).keys()].slice(0, 250);
         const result = await ask(
           JSON.stringify({
             ...input,
             patch: input.patch.split("\n").map((line, i) => ids.includes("#" + (i + 1)) ? "#" + (i + 1) + " " + line : line).join("\n"),
-            rules: rules.map((r) => ({ ...r, reason: redact(r.reason) })),
+            ...(flow ? { release: overview || undefined, selectedFiles: files.length }
+              : { rules: rules.map(rule => ({ ...rule, reason: redact(rule.reason) })) }),
           }),
           ids,
+          flow ? releaseInstructions : undefined,
         );
         info.inputTokens += result.input;
         info.cachedTokens += result.cached;

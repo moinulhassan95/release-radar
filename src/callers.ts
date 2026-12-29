@@ -1,5 +1,5 @@
 import { codeOnly } from "./behavior";
-import { dependencyIndex, type Sources } from "./context";
+import { bindings, dependencyIndex, type Sources } from "./context";
 
 type Link = { path: string; code: string };
 type Graph = Map<string, Link[]>;
@@ -21,20 +21,21 @@ export function callerIndex(sources: Sources) {
   for (const [path, source] of [...sources].sort(([a], [b]) => a.localeCompare(b))) {
     if (/(^|\/)(?:tests?|secrets?|credentials?|__tests__)(\/|\.)|\.(?:test|spec)\./i.test(path)) continue;
     const code = codeOnly(source);
-    const bindings = new Map<string, string>();
+    const imports = new Map<string, string>();
+    const receivers = bindings(code);
     for (const [, names, relative] of source.matchAll(/^\s*import\s+([^;'"{}]+|\{[^}]+\})\s+from\s+["'](\.[^"']+)["']/gm)) {
       const target = resolveImport(path, relative, sources);
       if (!target) continue;
       for (const name of names.replace(/[{}]/g, "").split(",")) {
-        bindings.set(name.trim().split(/\s+as\s+/).pop()!, target);
+        imports.set(name.trim().split(/\s+as\s+/).pop()!, target);
       }
     }
     let signature = "";
     for (const line of code.split("\n")) {
       if (/^\s*(?:export\s+)?(?:async\s+)?(?:function|fun|func|const)\s+\w+/.test(line)) signature = line.trim();
       if (/^\s*}/.test(line)) signature = "";
-      for (const [, name] of line.matchAll(/\b(\w+)\s*(?:\(|\.\w+\s*\()/g)) {
-        const target = bindings.get(name) ?? types.get(name);
+      for (const [, name] of line.matchAll(/\b(\w+)\s*(?:\(|[?!]?\.\s*\w+\s*\()/g)) {
+        const target = imports.get(name) ?? types.get(receivers.get(name) ?? name);
         if (!target || target === path) continue;
         const links = graph.get(target) ?? [];
         if (links.some(link => link.path === path)) continue;

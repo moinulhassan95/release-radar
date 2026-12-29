@@ -1,0 +1,62 @@
+{
+  "cases": [
+    {
+      "repository": "moinulhassan95/release-radar-demo",
+      "base": "7df740b0e416810ddb4f41da5caceee4878b56df",
+      "head": "fc066e46ff52e4fa9278f8bb336859bbc51a66e2",
+      "expected": {
+        "src/Human.ts": [
+          "Payments and checkout"
+        ]
+      }
+    },
+    {
+      "repository": "moinulhassan95/release-radar-demo",
+      "base": "fc066e46ff52e4fa9278f8bb336859bbc51a66e2",
+      "head": "be3689b93b3c964901edf52ed4b3568357ccd6f4",
+      "expected": {
+        "src/Human.ts": [
+          "Payments and checkout"
+        ]
+      }
+    },
+    {
+      "repository": "moinulhassan95/release-radar-demo",
+      "base": "be3689b93b3c964901edf52ed4b3568357ccd6f4",
+      "head": "0a400431b3d15cb02a3d1442f63ce6c59ef6b18e",
+      "expected": {
+        "modules/scenarios/ios/ScenarioRunner.swift": [
+          "Video playback"
+        ]
+      }
+    },
+    {
+      "repository": "moinulhassan95/release-radar-demo",
+      "base": "0a400431b3d15cb02a3d1442f63ce6c59ef6b18e",
+      "head": "ad4d12b72c23815a106072b740fcbb68bde9b76b",
+      "expected": {
+        "modules/scenarios/android/src/main/java/demo/scenarios/ScenarioRunner.kt": [
+          "Networking",
+          "Authentication",
+          "Payments and checkout"
+        ]
+      }
+    },
+    {
+      "repository": "moinulhassan95/release-radar-demo",
+      "base": "ad4d12b72c23815a106072b740fcbb68bde9b76b",
+      "head": "2c11ba93eb1de14f6ef0380e1f7992a2f1984383",
+      "expected": {
+        "src/Receipt.ts": []
+      }
+    },
+    {
+      "repository": "moinulhassan95/release-radar-demo",
+      "base": "2c11ba93eb1de14f6ef0380e1f7992a2f1984383",
+      "head": "f7e3222afd4a474559c2d0e03d209112ce1cae74",
+      "expected": {
+        "src/Welcome.ts": []
+      }
+    }
+  ]
+}

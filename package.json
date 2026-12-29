@@ -8,7 +8,8 @@
     "build": "tsc && vite build",
     "analyze": "tsx cli/analyze.ts",
     "benchmark": "tsx cli/benchmark.ts",
-    "schema": "tsx cli/schema.ts"
+    "schema": "tsx cli/schema.ts",
+    "benchmark:score": "tsx cli/score.ts"
   },
   "keywords": [],
   "author": "",

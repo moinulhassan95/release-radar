@@ -1,8 +1,12 @@
 # Release Radar
 
-Release Radar compares two versions of a public GitHub repository and suggests regression tests for the features that changed. Each suggestion includes the matching files, the evidence behind the match, and a confidence level.
+Release Radar helps release captains and QA teams turn a public GitHub comparison into a regression checklist. Compare tags or commits, inspect the code behind a feature match and track the checks you complete. The free browser review works without an account or an AI key.
 
 [Open Release Radar](https://moinulhassan95.github.io/release-radar/)
+
+## Try the demo
+
+Open the site and scroll to **What to test**. Expand **Audio playback** to see a suggested interruption check and the files that triggered it. Select **Needs review** to inspect changes the rules could not classify. Checkmarks stay in the current browser view and are excluded from exports.
 
 ## Compare releases
 
@@ -20,7 +24,9 @@ The browser first checks file paths and changed lines. It then loads eligible so
 - **Needs review** identifies files the rules could not classify.
 - **File totals** cover the full comparison returned by GitHub, up to 300 files. Filtering changes the visible list only. A file can match multiple features.
 
-Analysis runs in the browser using public GitHub data. Missing source files, partial diffs, and indirect calls can limit coverage.
+Treat the checklist as a starting point. Check release notes and critical journeys separately, especially if code moved between files, a diff is missing or two suggestions disagree. Release Radar does not execute tests or certify a release.
+
+Analysis runs in the browser using public GitHub data. GitHub may limit unauthenticated requests. If that happens, retry later or import a saved report. Missing source files, partial diffs, and indirect calls can limit coverage.
 
 ## Export a report
 
@@ -34,7 +40,9 @@ Start with **What to test**. Expand a feature and check off each scenario as you
 
 **AI added** shows files with categories unique to AI. **Rules only** shows files with a rule match AI did not confirm after review. **Agreed** shows files with matching categories. A file can appear in multiple groups. **Needs review** identifies unresolved files. Use **Not reviewed by AI** to inspect gaps in coverage. Neither method can establish that every affected feature was found.
 
-The file stays in your browser. Importing an existing report makes no AI request and incurs no API charge. The website loads its public demo independently.
+Compare keeps agreed categories and stronger evidence in the checklist. Disputed weak hints appear under **Needs review**. The individual views retain the original suggestions.
+
+The imported file stays in your browser. Reports can include filenames, commit IDs and short code excerpts. Inspect them before sharing. Importing an existing report makes no AI request and incurs no API charge. The website loads its public demo independently.
 
 ## Run locally
 
@@ -57,6 +65,12 @@ gh repo clone moinulhassan95/release-radar
 cd release-radar
 npm ci
 gh auth status
+```
+
+To generate a rules-only report locally, run the following command after setup. The CLI prints the saved JSON path. Import that file on the website to inspect it.
+
+```sh
+npm run analyze -- --repo moinulhassan95/release-radar-demo --from v1.0.0 --to v1.7.0 --ai standard
 ```
 
 **Choose one provider.** Standard mode runs without AI. Smart sends up to ten uncertain files by default. Full reviews every eligible changed file unless you set `--max-files`. The examples below use a single-file comparison. Hosted providers receive selected public code excerpts and may charge for each request. Only analyze code you are authorized to share.

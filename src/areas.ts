@@ -89,6 +89,8 @@ export function classify(file: Change, sources: Sources = new Map(), types = dep
   const changes = inspect ? changedCode(file.patch!) : [];
   const code = changes.map(change => change.text).join("\n");
   const signals = behaviorSignals(code);
+  if (/\.xml$/i.test(file.filename) && /<item\b/.test(code) && /\bandroid:(?:title|icon|visible|showAsAction)=/.test(code))
+    signals.set("User interface", "Menu item attributes");
   if (changes.some(({raw, text}) => /\b(?:return|openURL|navigate)\b/.test(text) && /[a-z][\w+.-]*:\/\/(?!\s)/i.test(raw)) ||
       (/\b(?:url|uri)\b/i.test(code) && /\b(?:destination|navigate|route)\b/i.test(code))) {
     signals.set("Deep links and navigation", "Destination URL");

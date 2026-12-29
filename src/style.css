@@ -328,3 +328,34 @@ details ul {
 @media (max-width: 600px) {
   .review-stats { grid-template-columns: repeat(2, 1fr); }
 }
+
+.guide { font-size: 14px; margin-top: 8px; }
+.guide a { color: #2357b9; text-decoration: underline; }
+:focus-visible { outline: 3px solid #2059bd; outline-offset: 3px; }
+fieldset { min-width: 0; }
+.summary-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.summary-strip > * {
+  background: white;
+  padding: 12px 14px;
+  border: 1px solid #dae1eb;
+  border-radius: 10px;
+  height: auto;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: normal;
+}
+.summary-strip strong { display: block; font-size: 24px; }
+.summary-strip button:enabled { color: #874208; border-color: #e2b05e; background: #fffaed; }
+.summary-strip button:disabled { color: #57657b; cursor: default; }
+@media (max-width: 510px) {
+  .summary-strip > * { padding: 8px; font-size: 12px; }
+  .summary-strip strong { font-size: 20px; }
+  .checks { padding: 10px; }
+  .sources button { white-space: normal; height: auto; min-height: 43px; }
+}

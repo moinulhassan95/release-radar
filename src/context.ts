@@ -10,7 +10,7 @@ const declaration = /\b(?:class|struct|interface|object|enum|protocol)\s+(\w+)/g
 const call = /\b(\w+)\s*(?:\([^()\n]*\))?\s*[?!]?\.\s*(\w+)\s*\(/g;
 
 // Swift/Kotlin annotations and constructors, plus Java fields and parameters.
-function bindings(source: string) {
+export function bindings(source: string) {
   const result = new Map<string, string>();
   const patterns = [
     /\b(\w+)\s*:\s*(?:any\s+)?([A-Z]\w*)/g,

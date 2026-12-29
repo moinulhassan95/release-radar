@@ -70,6 +70,7 @@ function App() {
   const [report, setReport] = useState<Comparison>();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<string[]>([]);
   const [filter, setFilter] = useState("");
 
   function useManualEntry() {
@@ -91,6 +92,7 @@ function App() {
           setMessage("Fewer than two " + source + " found. Try another source or enter references.");
           return;
         }
+        setReport(undefined);
         setChoices(options);
         setMode(source);
         setBase(options[1].value);
@@ -110,6 +112,7 @@ function App() {
           repo,
           "compare/" + comparison(base, head),
         );
+        setDone([]);
         setReport(comparisonData(repo, base, head, data));
         setFilter("");
       }
@@ -148,6 +151,8 @@ function App() {
     download(json, report.repo.replace("/", "-") + "-report.json");
   }
 
+  const ready = !candidates.length || !!progress?.complete;
+  const unmatched = groups.get("Needs review")?.files.length ?? 0;
   const patchCount = (report?.files ?? []).filter((file) => file.patch).length;
   const visible = (report?.files ?? []).filter((f) =>
     f.filename.toLowerCase().includes(filter.toLowerCase()),
@@ -181,9 +186,10 @@ function App() {
       <h1>Compare releases</h1>
       <p>
         {input === demo.repo
-          ? "Explore the Release Radar demo below, or enter another public GitHub repository."
+          ? "Try the demo or enter a public GitHub repository. Compare tags or commits to plan regression tests."
           : "Choose two tags or commits to see what changed and what to test."}
       </p>
+      <p className="guide">Free browser review · No API key required · <a href="https://github.com/moinulhassan95/release-radar#configure-ai-review-locally">Set up optional AI review ↗</a></p>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -198,6 +204,7 @@ function App() {
               placeholder="owner/repository"
               value={input}
               onChange={(e) => {
+                setReport(undefined);
                 setInput(e.target.value);
                 useManualEntry();
                 setBase("");
@@ -228,10 +235,10 @@ function App() {
                       required
                       placeholder="Tag or commit ID"
                       value={value}
-                      onChange={(e) => update(e.target.value)}
+                      onChange={(e) => { setReport(undefined); update(e.target.value); }}
                     />
                   ) : (
-                    <select value={value} onChange={(e) => update(e.target.value)}>
+                    <select value={value} onChange={(e) => { setReport(undefined); update(e.target.value); }}>
                       {choices.map((choice) => (
                         <option key={choice.value} value={choice.value}>
                           {choice.label}
@@ -247,10 +254,10 @@ function App() {
         </fieldset>
         <p role="status">{busy && !report ? "Loading comparison…" : message}</p>
       </form>
-      {report && <section>
+      {report && <section aria-label="Comparison results">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <small>{report.repo === demo.repo ? "DEMO COMPARISON" : "GITHUB COMPARISON"}</small>
-          <button type="button" disabled={busy || (candidates.length > 0 && !progress?.complete)}
+          <button type="button" disabled={busy || !ready}
             onClick={exportReport}>Export JSON</button>
         </div>
         <h2>
@@ -271,9 +278,19 @@ function App() {
         )}
         {groups.size > 0 && (
           <div className="checks">
-            <h3>What to test</h3>
+            <div className="summary-strip">
+              <div><strong>{report.files.length}</strong> Changed files</div>
+              <div><strong>{groups.size - Number(unmatched > 0)}</strong> Feature areas</div>
+              <button type="button" disabled={!unmatched} onClick={() => openArea("Needs review")}>
+                <strong>{unmatched}</strong> Needs review
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3>What to test</h3>
+              {ready && <b role="status">{done.length} of {groups.size} checks done</b>}
+            </div>
             <p>GitHub supplied diffs for {patchCount} of {report.files.length} files.{" "}
-              Expand a feature for the suggested check, affected files and evidence. Review unmatched files manually.</p>
+              Expand a feature to see the check and its evidence. Verify critical journeys separately. Checkmarks last only in this view.</p>
             {candidates.length > 0 && (
               <div className="analysis" role="status">
                 <strong>{progress?.complete ? "Analysis complete" : "Checking source and dependencies"}</strong>
@@ -328,7 +345,9 @@ function App() {
                   {name} · {group.files.length} {group.files.length === 1 ? "file" : "files"}
                 </summary>
                 <label className="review-task">
-                  <input type="checkbox" key={report.base + report.head + report.repo + name} />
+                  <input type="checkbox" disabled={!ready} checked={done.includes(name)}
+                    onChange={() => setDone(current => current.includes(name)
+                      ? current.filter(item => item !== name) : [...current, name])} />
                   <span><b>{name === "Needs review" ? "Investigate" : "Test"}</b> · {group.check}</span>
                 </label>
                 <ul>
