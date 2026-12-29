@@ -24,7 +24,13 @@ Analysis runs in the browser using public GitHub data. Missing source files, par
 
 ## Export a report
 
-Choose **Export JSON** after analysis finishes to download the complete comparison. For optional AI classification, use the [local CLI](docs/ai-analysis.md) with your own OpenAI API key. AI review sends selected public code excerpts to OpenAI and can incur charges. The website uses deterministic rules only.
+Choose **Export JSON** after analysis finishes to download the complete comparison. For optional AI classification, use the [local CLI](docs/ai-analysis.md) with your own OpenAI API key. AI review sends selected public code excerpts to OpenAI and can incur charges. Live comparisons run deterministic rules.
+
+## Review a saved report
+
+Choose **Import JSON** and select a version 1.0 report up to 10 MB. Expand a file to compare rule evidence and regression checks with any AI suggestions, impact and expected outcomes. Review conflicts manually. **Back to comparison** returns to the live comparison.
+
+The file stays in your browser. Importing an existing report makes no AI request and incurs no API charge. The website loads its public demo independently.
 
 ## Run locally
 

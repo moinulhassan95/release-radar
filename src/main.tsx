@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { ImportedReport } from "./ImportedReport";
+import { readReport, type Report } from "./importReport";
+import { useRef, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { comparison, github, repository } from "./github";
 import { areaNames, groupFiles } from "./areas";
@@ -36,7 +38,28 @@ function openArea(name: string) {
   area.scrollIntoView({ block: "start" });
 }
 
+function download(json: string, name: string) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
 function App() {
+  const picker = useRef<HTMLInputElement>(null);
+  const [imported, setImported] = useState<Report>();
+  const [importError, setImportError] = useState("");
+
+  async function loadFile(file: File) {
+    setImportError("");
+    try {
+      setImported(await readReport(file));
+    } catch (error) {
+      setImportError(error instanceof Error ? error.message : "Unable to read report.");
+    }
+  }
+
   const [input, setInput] = useState(demo.repo);
   const [base, setBase] = useState(demo.base);
   const [head, setHead] = useState(demo.head);
@@ -120,11 +143,7 @@ function App() {
   function exportReport() {
     if (!report) return;
     const json = serializeReport(buildReport(report, sources ?? new Map()));
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([json], { type: "application/json" }));
-    link.download = report.repo.replace("/", "-") + "-report.json";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    download(json, report.repo.replace("/", "-") + "-report.json");
   }
 
   const patchCount = (report?.files ?? []).filter((file) => file.patch).length;
@@ -138,10 +157,25 @@ function App() {
           <i />
           Release Radar
         </strong>
-        {(input !== demo.repo || base !== demo.base || head !== demo.head) && (
+        <input type="file" style={{ display: "none" }} ref={picker} accept=".json,application/json"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file) void loadFile(file);
+          }} />
+        <button onClick={() => picker.current?.click()}>Import JSON</button>
+        {!imported && (input !== demo.repo || base !== demo.base || head !== demo.head) && (
           <button disabled={busy} onClick={() => run("demo")}>Reset demo</button>
         )}
       </header>
+      {importError && <p role="alert" className="mt-4 text-rose-800">{importError}</p>}
+      {imported ? <>
+        <div className="mt-5 flex flex-wrap justify-between gap-2">
+          <button onClick={() => { setImported(undefined); setImportError(""); }}>← Back to comparison</button>
+          <button onClick={() => download(JSON.stringify(imported, null, 2) + "\n", "release-radar-report.json")}>Export JSON</button>
+        </div>
+        <ImportedReport report={imported} />
+      </> : <>
       <h1>Compare releases</h1>
       <p>
         {input === demo.repo
@@ -337,6 +371,7 @@ function App() {
           </div>
         ))}
       </section>}
+      </>}
     </main>
   );
 }

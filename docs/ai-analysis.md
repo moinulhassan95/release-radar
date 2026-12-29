@@ -34,6 +34,10 @@ The CLI validates the response structure, limits findings and requires a quote f
 
 ## Report format
 
+Open [Release Radar](https://moinulhassan95.github.io/release-radar/) and choose **Import JSON** to inspect the CLI output. Choose a single comparison file, not the aggregate benchmark metrics. The imported view shows recorded token counts and estimated cost. Check the generation time and model when comparing with dashboard activity. A shell variable takes precedence over the local key file.
+
+Standard reports contain rules only. Smart may skip files with a strong match. A reviewed file with no suggestion differs from a skipped or failed review. Expand **Report details and coverage** to check missing evidence. **Export JSON** saves the imported report again.
+
 See the [version 1.0 JSON Schema](report-v1.schema.json). Regenerate it with `npm run schema`.
 
 - `comparison` holds references and resolved commit IDs when available. `coverage` records missing patches, unavailable sources, additional dependencies and the file limit.
