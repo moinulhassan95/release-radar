@@ -271,9 +271,9 @@ function App() {
         )}
         {groups.size > 0 && (
           <div className="checks">
-            <h3>Feature classification &amp; regression tests</h3>
+            <h3>What to test</h3>
             <p>GitHub supplied diffs for {patchCount} of {report.files.length} files.{" "}
-              A file can affect several areas. Expand an area to see why it matched.</p>
+              Expand a feature for the suggested check, affected files and evidence. Review unmatched files manually.</p>
             {candidates.length > 0 && (
               <div className="analysis" role="status">
                 <strong>{progress?.complete ? "Analysis complete" : "Checking source and dependencies"}</strong>
@@ -327,7 +327,10 @@ function App() {
                 <summary>
                   {name} · {group.files.length} {group.files.length === 1 ? "file" : "files"}
                 </summary>
-                <p><strong>Suggested test</strong> {group.check}</p>
+                <label className="review-task">
+                  <input type="checkbox" key={report.base + report.head + report.repo + name} />
+                  <span><b>{name === "Needs review" ? "Investigate" : "Test"}</b> · {group.check}</span>
+                </label>
                 <ul>
                   {group.files.map(({ filename, reason, confidence }) => (
                     <li key={filename} className="evidence">

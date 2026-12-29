@@ -44,7 +44,6 @@ for (const item of cases) {
     sources,
     {
       mode: mode as "standard" | "full" | "smart",
-      maxFiles: 1,
       maxChars: 6000,
     },
     ask,

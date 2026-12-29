@@ -134,3 +134,82 @@ test("OpenAI request uses strict schema without storage and parses output", asyn
     vi.unstubAllGlobals();
   }
 });
+
+test.each([
+  ["full", undefined, 25],
+  ["smart", undefined, 10],
+  ["full", 4, 4],
+  ["smart", 15, 15],
+] as const)("%s with limit %s reviews %i eligible files", async (mode, maxFiles, expected) => {
+  const files = Array.from({ length: 25 }, (_, index) => ({
+    ...file, filename: `Human${index}.swift`,
+  }));
+  const ask = vi.fn(async () => result);
+  const { analysis } = await analyze(
+    { ...data, files: [...files, { ...file, patch: undefined }] },
+    new Map(),
+    { mode, maxFiles, maxChars: 2000 },
+    ask,
+  );
+  expect(ask).toHaveBeenCalledTimes(expected);
+  expect(analysis.reviewed).toEqual(files.slice(0, expected).map(item => item.filename));
+  expect(analysis.skipped).toHaveLength(files.length - expected);
+  expect(analysis.status).toBe(expected === files.length ? "complete" : "partial");
+});
+
+test("resume reuses completed files and costs and rejects different revisions", async () => {
+  const comparison = { ...data, baseSha: "a".repeat(40), headSha: "b".repeat(40),
+    files: [file, { ...file, filename: "Other.swift" }] };
+  const partial = await analyze(comparison, new Map(), options,
+    vi.fn().mockResolvedValueOnce(result).mockResolvedValueOnce({ ...result, answer: "invalid" }));
+  const previous = reportSchema.parse(partial);
+  const ask = vi.fn(async () => result);
+  await expect(analyze({ ...comparison, headSha: "d".repeat(40) }, new Map(),
+    { ...options, previous }, ask)).rejects.toThrow("Resume mismatch");
+  expect(ask).not.toHaveBeenCalled();
+  const resumed = await analyze(comparison, new Map(), { ...options, previous }, ask);
+  expect(ask).toHaveBeenCalledOnce();
+  expect(resumed.analysis.status).toBe("complete");
+  expect(resumed.analysis.inputTokens).toBe(300);
+  expect(resumed.suggestions).toHaveLength(2);
+  expect(resumed.suggestions[0]).toEqual(previous.suggestions[0]);
+  expect(previous.analysis.reviewed).toHaveLength(1);
+});
+
+test("bad model output does not cancel later files and line IDs resolve to real evidence", async () => {
+  const files = Array.from({length: 4}, (_, i) => ({ ...file, filename: i + ".swift" }));
+  const ask = vi.fn()
+    .mockResolvedValueOnce({ ...result, incomplete: true })
+    .mockResolvedValueOnce({ ...result, answer: {} })
+    .mockResolvedValueOnce({ ...result, answer: {findings: [{ ...finding, evidence: "#900" }]} })
+    .mockResolvedValueOnce({ ...result, answer: {findings: [{ ...finding, evidence: "#2" }]} });
+  const report = await analyze({ ...data, files }, new Map(), options, ask);
+  expect(report.analysis.errors).toEqual(["0.swift · Incomplete model response",
+    "1.swift · Invalid response structure", "2.swift · Evidence ID is not an eligible changed line"]);
+  expect(report.analysis.reviewed).toEqual(["3.swift"]);
+  expect(report.suggestions[0].evidence).toBe("if attempts < 5");
+});
+
+test("the outgoing structured schema permits only executable patch IDs", async () => {
+  const patch = "@@ -0,0 +1,5 @@\n+import x from './x';\n+// note\n+if (ready) {\n+  refund();\n+}";
+  const mock = vi.fn(async (_request: RequestInfo | URL, init?: RequestInit) => {
+    const body = JSON.parse(String(init?.body));
+    const evidence = body.text.format.schema.properties.findings.items.properties.evidence;
+    expect(evidence.enum).toEqual(["#4", "#5"]);
+    expect(JSON.parse(body.input).patch).toContain("#5 +  refund();");
+    return Response.json({object:"response", status:"completed", output:[
+      {type:"message",content:[{type:"output_text",text:JSON.stringify({findings:[
+        {...finding, evidence:"#4"}, {...finding, evidence:"#5"}, {...finding, evidence:"#5"},
+      ]})}]},
+    ]});
+  });
+  vi.stubGlobal("fetch", mock);
+  try {
+    const report = await analyze({...data, files:[{...file, patch}]}, new Map(),
+      {...options,mode:"full"},openAI("dummy-key"));
+    expect(report.analysis.errors).toEqual([]);
+    expect(report.suggestions.map(item => item.evidence)).toEqual(["if (ready) {", "refund();"]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

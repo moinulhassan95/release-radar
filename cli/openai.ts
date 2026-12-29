@@ -1,3 +1,4 @@
+import { z } from "zod";
 import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import { answerSchema } from "./validate";
@@ -6,11 +7,12 @@ import { instructions } from "./prompt";
 export const model = "gpt-4.1-mini";
 export type Completion = {
   answer: unknown;
+  incomplete?: boolean;
   input: number;
   cached: number;
   output: number;
 };
-export type Ask = (input: string) => Promise<Completion>;
+export type Ask = (input: string, evidenceIds?: string[]) => Promise<Completion>;
 
 export function openAI(key: string): Ask {
   const client = new OpenAI({
@@ -20,17 +22,26 @@ export function openAI(key: string): Ask {
     timeout: 45000,
     logLevel: "off",
   });
-  return async (input) => {
+  return async (input, evidenceIds) => {
+    // Only offer IDs that resolve to executable lines in this patch.
+    const schema = evidenceIds?.length
+      ? z.strictObject({
+          findings: z.array(answerSchema.shape.findings.element.extend({
+            evidence: z.enum(evidenceIds),
+          })).max(12),
+        })
+      : answerSchema;
     const response = await client.responses.create({
       model,
       instructions,
       input,
       store: false,
-      max_output_tokens: 1600,
-      text: { format: zodTextFormat(answerSchema, "classification") },
+      max_output_tokens: 4800,
+      text: { format: zodTextFormat(schema, "classification") },
     });
     const usage = response.usage;
     return {
+      incomplete: response.status !== "completed",
       answer: response.status === "completed" ? response.output_text : "",
       input: usage?.input_tokens ?? 0,
       cached: usage?.input_tokens_details.cached_tokens ?? 0,

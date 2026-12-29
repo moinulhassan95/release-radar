@@ -1,11 +1,13 @@
+import { nativeMethod } from "./native";
+import { codeOnly as clean } from "./behavior";
 export type Change = { filename: string; patch?: string; blob_url?: string };
 export type Sources = Map<string, string>;
 export type Confidence = "High" | "Medium" | "Low" | "Needs review";
-type Clue = { text: string; reason: string; confidence: Confidence; dependencyPath?: string };
+type Clue = { text: string; reason: string; confidence: Confidence; dependencyPath?: string; method?: boolean; summary?: string };
 
 const mobile = /\.(swift|kt|java|m|mm|h|ts|tsx|js|jsx)$/i;
 const declaration = /\b(?:class|struct|interface|object|enum|protocol)\s+(\w+)/g;
-const call = /\b(\w+)\s*[?!]?\.\s*(\w+)\s*\(/g;
+const call = /\b(\w+)\s*(?:\([^()\n]*\))?\s*[?!]?\.\s*(\w+)\s*\(/g;
 
 // Swift/Kotlin annotations and constructors, plus Java fields and parameters.
 function bindings(source: string) {
@@ -24,10 +26,6 @@ function bindings(source: string) {
     }
   }
   return result;
-}
-
-function clean(source: string) {
-  return source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\])*"/g, (token) => " " + "\n".repeat(token.split("\n").length - 1));
 }
 
 // Keep line numbers aligned with the new revision when removing block comments.
@@ -81,21 +79,6 @@ export function dependencyIndex(sources: Sources) {
   return types;
 }
 
-function methodBody(source: string, method: string) {
-  const lines = clean(source).split("\n");
-  const signature = new RegExp("\\b(?:fun|func|[\\w<>?]+)\\s+" + method + "\\s*\\(");
-  const start = lines.findIndex((line) => signature.test(line) && !/\breturn\s/.test(line));
-  if (start < 0) return "";
-  let depth = 0;
-  const body = [];
-  for (const line of lines.slice(start, start + 60)) {
-    body.push(line);
-    depth += (line.match(/{/g)?.length ?? 0) - (line.match(/}/g)?.length ?? 0);
-    if (depth <= 0 && /[{}=;]/.test(line)) break;
-  }
-  return body.join("\n");
-}
-
 export function contextClues(file: Change, sources: Sources, types: Map<string, string>) {
   const clues: Clue[] = [];
   if (!mobile.test(file.filename) || !file.patch) return clues;
@@ -141,9 +124,16 @@ export function contextClues(file: Change, sources: Sources, types: Map<string, 
       }
       const path = types.get(type);
       if (!path || path === file.filename) continue;
-      const body = methodBody(sources.get(path)!, method);
+      const body = nativeMethod(sources.get(path)!, type, method);
       const reason = type + "." + method + " in " + path;
-      if (body) clues.push({ text: body, reason, confidence: "Medium" });
+      if (body) {
+        const effects = [...body.signals.keys()];
+        const summary = body.code.replace(/\s+/g, " ").slice(0, 220);
+        clues.push({ text: body.code, reason, confidence: "Medium", method: true, summary: [effects.join(", "), summary].filter(Boolean).join(" · ") });
+        for (const effect of effects) {
+          clues.push({ text: effect, reason: reason + " · " + body.signals.get(effect), confidence: "Medium" });
+        }
+      }
       clues.push({ text: type, dependencyPath: path, reason, confidence: "Low" });
     }
   }
@@ -209,7 +199,7 @@ export async function loadSources(
   for (const file of selected) {
     const fields = bindings(localSource(file, sources));
     for (const [, receiver] of (file.patch ?? "").matchAll(call)) {
-      const type = fields.get(receiver);
+      const type = fields.get(receiver) ?? (/^[A-Z]/.test(receiver) ? receiver : "");
       if (!type || types.has(type) || !/(Service|Manager|Client|Repository|Controller|Engine|Gateway|Provider|Helper|Store|Handler|Coordinator|Wrapper)$/.test(type)) continue;
       const filename = file.filename.replace(/[^/]+(\.\w+)$/, type + "$1");
       if (!files.some((item) => item.filename === filename)) siblings.set(filename, { filename, blob_url: file.blob_url });

@@ -23,7 +23,7 @@ export const answerSchema = z.strictObject({
         tests: z.array(testCase).min(1).max(4),
       }),
     )
-    .max(5),
+    .max(12),
 });
 
 export const reportSchema = z.strictObject({

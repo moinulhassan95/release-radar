@@ -1,8 +1,9 @@
-import { existsSync } from "node:fs";
+import { reportSchema } from "./validate";
+import { existsSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { analyze } from "./analysis";
 import { getComparison } from "./github";
-import { getClient, saveReport } from "./io";
+import { getClient, reportPath, saveReport } from "./io";
 
 function limit(input: string, maximum: number) {
   const n = Number(input);
@@ -17,14 +18,26 @@ async function main() {
       repo: { type: "string" },
       from: { type: "string" },
       to: { type: "string" },
-      ai: { type: "string", default: "standard" },
-      output: { type: "string", default: "reports/report.json" },
-      "max-files": { type: "string", default: "10" },
+      ai: { type: "string" },
+      output: { type: "string" },
+      resume: { type: "string" },
+      "max-files": { type: "string" },
       "max-chars": { type: "string", default: "6000" },
       help: { type: "boolean" },
     },
   });
-  const { repo, from, to, ai: mode, output } = values;
+  const previous = values.resume
+    ? reportSchema.parse(JSON.parse(readFileSync(values.resume, "utf8")))
+    : undefined;
+  const repo = values.repo ?? previous?.repository;
+  const from = values.from ?? previous?.comparison.base;
+  const to = values.to ?? previous?.comparison.head;
+  const mode = values.ai ?? previous?.analysis.mode ?? "standard";
+  if (previous && (mode === "standard" || previous.analysis.status === "complete")) {
+    console.error("Resume requires a partial or failed AI report.");
+    process.exitCode = 1;
+    return;
+  }
   if (
     values.help ||
     !repo ||
@@ -33,25 +46,32 @@ async function main() {
     (mode !== "standard" && mode !== "smart" && mode !== "full")
   ) {
     console.log(
-      "npm run analyze -- --repo owner/name --from v1 --to v2 [--ai standard|smart|full] [--max-files 10] [--max-chars 6000] [--output reports/report.json]",
+      "npm run analyze -- --repo owner/name --from v1 --to v2 [--ai standard|smart|full] [--max-files N] [--max-chars 6000] [--output reports/report.json]",
     );
+    console.log("npm run analyze -- --resume reports/partial.json");
+    console.log("Smart defaults to 10 files. Full reviews all eligible files. Use --max-files 1–300 to limit paid requests.");
+    console.log("Omit --output to save a timestamped JSON file under reports/ with the repository, references and mode.");
     if (!values.help) process.exitCode = 1;
     return;
   }
+  const output = values.output ?? reportPath(repo, from, to, mode);
   if (existsSync(output) || !output.endsWith(".json")) {
     console.error("Choose a new .json output path before running analysis.");
     process.exitCode = 1;
     return;
   }
-  const maxFiles = limit(values["max-files"], 300);
+  const maxFiles = values["max-files"] === undefined
+    ? undefined
+    : limit(values["max-files"], 300);
   const maxChars = limit(values["max-chars"], 16000);
   console.log("Reading public comparison with gh…");
   const { data, sources } = await getComparison(repo, from, to);
   console.log(data.files.length, "files changed.");
+  if (previous) console.log("Resuming with", previous.analysis.reviewed.length, "saved reviews. Usage totals include prior requests.");
   const result = await analyze(
     data,
     sources,
-    { mode, maxFiles, maxChars },
+    { mode, maxFiles, maxChars, previous },
     getClient(mode !== "standard"),
     (done, total) => console.log("AI review", done, "of", total),
   );
@@ -65,21 +85,23 @@ async function main() {
     "·",
     analysis.reviewed.length,
     "AI reviews · estimated USD",
-    analysis.estimatedUsd,
+    analysis.estimatedUsd?.toFixed(7) ?? "unavailable",
   );
   if (analysis.skipped.length)
     console.log(analysis.skipped.length, "files beyond --max-files.");
   if (analysis.errors.length) {
-    console.error(
-      "AI review incomplete. Inspect analysis.errors in the report.",
-    );
+    for (const message of analysis.errors) console.error(message);
+    console.error("Remaining files:", analysis.selected.length - analysis.reviewed.length);
+    console.error("Resume with npm run analyze -- --resume", JSON.stringify(output));
     process.exitCode = 2;
   }
 }
 
 main().catch((error) => {
   console.error(
-    error?.code === "EEXIST"
+    error?.message === "Resume mismatch"
+      ? "Cannot resume. Check the repository, revision IDs, model, mode and selected files."
+      : error?.code === "EEXIST"
       ? "Output already exists. Choose a new filename."
       : "Analysis failed. Check gh authentication, public repository, references, limits and output path.",
   );

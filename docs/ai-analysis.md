@@ -8,14 +8,14 @@ Use Node 24, `npm ci` and an authenticated GitHub CLI. The CLI reads public repo
 
 ```sh
 npm run analyze -- --repo moinulhassan95/release-radar-demo \
-  --from v1.8.0 --to v1.9.0 --output reports/rules.json
+  --from v1.8.0 --to v1.9.0
 ```
 
 For optional AI review, set `OPENAI_API_KEY` in your local environment or a local `.env.ai.local` file with owner-only permissions. Keep that file out of Git. Avoid shell history, command-line key arguments and variables prefixed with VITE_. Never share keys in a report.
 
 ```sh
 npm run analyze -- --repo moinulhassan95/release-radar-demo \
-  --from v1.8.0 --to v1.9.0 --ai smart --output reports/retry.json
+  --from v1.8.0 --to v1.9.0 --ai smart
 ```
 
 | Mode | Selection |
@@ -24,13 +24,17 @@ npm run analyze -- --repo moinulhassan95/release-radar-demo \
 | smart | Prioritize unresolved files, then weaker or multiple matches. Skip single high-confidence matches. |
 | full | Consider every supported source patch, starting with uncertain files. |
 
-The default cap is ten files. Set `--max-files` from 1 to 300 and `--max-chars` from 1 to 16000 (default 6000, per file, excluding instructions and rule metadata). The report lists candidates beyond the cap under `analysis.skipped`. Use a fresh output filename for each run. A missing key or a failed AI request preserves deterministic results and returns exit code 2. Invalid input, GitHub failures or output errors return 1. Inspect `analysis.status` for partial coverage even on successful runs.
+Full reviews all eligible files returned by GitHub by default. Smart defaults to ten candidates. To control costs in either mode, set `--max-files` from 1 to 300. GitHub comparisons can stop at 300 files. Missing patches, unsupported files and sensitive paths are excluded from AI review. Check the coverage and errors before relying on a large run.
+
+Set `--max-chars` from 1 to 16000 (default 6000, per file, excluding instructions and rule metadata). The report lists candidates beyond the cap under `analysis.skipped`. By default, the CLI prints and saves a path such as `reports/team_mobile_v1_to_v2_full_2026-12-29T08-23-31.443Z.json`. The timestamp is UTC. Filename components use up to 48 safe characters each. The report preserves the original references. Use `--output reports/custom.json` to override the path. Existing files are never overwritten. A missing key or a failed AI request preserves deterministic results and returns exit code 2. Invalid input, GitHub failures or output errors return 1. Inspect `analysis.status` for partial coverage even on successful runs.
+
+The CLI checks for distinct user actions and their dependencies in each patch. A single line can support several findings. Text-only constant edits, comments and narrow equivalent edits are held for manual review when there is no executable evidence. Missing findings do not prove a change is harmless. Model output can use up to 4,800 tokens per file. Cost and latency depend on the size of the response.
 
 ## What leaves the computer
 
-Smart and Full send a file path, limited diff, selected nearby code, declarations, dependency clues and current rule evidence to the [OpenAI Responses API](https://developers.openai.com/api/docs/guides/structured-outputs). The CLI requests structured output with storage disabled. Each selected file can incur one paid request. Pattern-based redaction is best effort. Use only public code you are authorized to share. Exported evidence may include short excerpts. Review before sharing.
+Smart and Full send a file path, limited diff, selected nearby code, declarations, dependency clues, short caller excerpts and current rule evidence to the [OpenAI Responses API](https://developers.openai.com/api/docs/guides/structured-outputs). The CLI requests structured output with storage disabled. Each selected file can incur one paid request. Pattern-based redaction is best effort. Use only public code you are authorized to share. Exported evidence may include short excerpts. Review before sharing.
 
-The CLI validates the response structure, limits findings and requires a quote from a changed line. These checks cannot establish that a proposed impact is correct. A model may infer incorrect business requirements. Keep a human reviewer in the loop.
+The CLI validates the response structure, accepts up to 12 findings per file and requires a quote from a changed line. These checks cannot establish that a proposed impact is correct. A model may infer incorrect business requirements. Keep a human reviewer in the loop.
 
 ## Report format
 

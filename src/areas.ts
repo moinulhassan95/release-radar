@@ -1,3 +1,5 @@
+import { behaviorNote, behaviorSignals, changedCode } from "./behavior";
+import { callerIndex, callersOf } from "./callers";
 import { contextClues, dependencyIndex, type Change, type Confidence, type Sources } from "./context";
 import { mobileRules } from "./mobile";
 
@@ -74,24 +76,32 @@ function normalize(filename: string) {
 
 const sourceFile = /\.(swift|m|mm|h|kt|kts|java|xml|js|jsx|ts|tsx|dart|cs|cpp|c|py|rb|go|rs|php|scala|vue)$/i;
 
-// Only inspect changed lines. Deletions can also require regression checks.
-function changedLines({ filename, patch }: Change) {
-  if (!patch || !sourceFile.test(filename)) return [];
-  const changes = [];
-  for (const line of patch.split("\n")) {
-    if (!line.startsWith("+") && !line.startsWith("-")) continue;
-    const text = line.slice(1).trim();
-    if (!text || /^(\/\/|\/\*|\*|# |<!--)/.test(text)) continue;
-    changes.push({ action: line[0] === "+" ? "Added" : "Removed", text });
-  }
-  return changes;
-}
-
-export function classify(file: Change, sources: Sources = new Map(), types = dependencyIndex(sources)) {
+export function classify(file: Change, sources: Sources = new Map(), types = dependencyIndex(sources), graph = callerIndex(sources)) {
   const path = normalize(file.filename);
   // Generated documentation often uses API names as page titles.
   if (documentation.path.test(path)) return [{ rule: documentation, reason: "File path", confidence: "Low" as const }];
-  const changes = changedLines(file);
+  const testRule = rules.find(rule => rule.name === "Automated tests")!;
+  if (sourceFile.test(path) && testRule.path.test(path)) return [{ rule: testRule, reason: "Test file", confidence: "High" as const }];
+  const inspect = file.patch && sourceFile.test(file.filename);
+  const note = inspect ? behaviorNote(file.patch!) : "";
+  if (note)
+    return [{ rule: other, reason: note, confidence: "Needs review" as const }];
+  const changes = inspect ? changedCode(file.patch!) : [];
+  const code = changes.map(change => change.text).join("\n");
+  const signals = behaviorSignals(code);
+  if (changes.some(({raw, text}) => /\b(?:return|openURL|navigate)\b/.test(text) && /[a-z][\w+.-]*:\/\/(?!\s)/i.test(raw)) ||
+      (/\b(?:url|uri)\b/i.test(code) && /\b(?:destination|navigate|route)\b/i.test(code))) {
+    signals.set("Deep links and navigation", "Destination URL");
+  }
+  const actions = code.match(/\b(?:onPress|onClick|action|run)\s*:\s*\(\)\s*=>/g) ?? [];
+  if (actions.length >= 2 && /\b(?:title|label)\s*:/.test(code) &&
+      !/\b(?:function|class|if|switch|throw|return|await)\b|=>\s*\{|&&|\|\||\?|\+\+|--/.test(code)) {
+    const ui = rules.find(rule => rule.name === "User interface")!;
+    return [{ rule: ui, reason: "Changed a list of labeled actions", confidence: "Medium" as const }];
+  }
+  const callers = changes.length ? callersOf(graph, file.filename).map(caller => ({
+    ...caller, signals: behaviorSignals(caller.code),
+  })) : [];
   const clues = contextClues(file, sources, types);
   const matches: { rule: Area; reason: string; confidence: Confidence }[] = [];
   for (const rule of rules) {
@@ -116,6 +126,19 @@ export function classify(file: Change, sources: Sources = new Map(), types = dep
       confidence = clue.confidence;
       reason = token ? clue.reason + " · " + token : clue.reason;
     }
+    const signal = signals.get(rule.name);
+    if (signal && confidence === "Low") {
+      confidence = "Medium";
+      reason = "Changed logic · " + signal;
+    }
+    if (!reason) {
+      for (const caller of callers) {
+        const token = (rule.code && caller.code.match(rule.code)?.[0]) || caller.signals.get(rule.name);
+        if (!token) continue;
+        reason = "Called by " + caller.chain.join(" ← ") + " · " + token;
+        break;
+      }
+    }
     if (reason) matches.push({ rule, reason, confidence });
   }
   if (!matches.length) {
@@ -127,9 +150,10 @@ export function classify(file: Change, sources: Sources = new Map(), types = dep
 
 export function groupFiles(files: Change[], sources: Sources = new Map()) {
   const types = dependencyIndex(sources);
+  const graph = callerIndex(sources);
   const groups = new Map<string, Group>();
   for (const file of files) {
-    for (const { rule, reason, confidence } of classify(file, sources, types)) {
+    for (const { rule, reason, confidence } of classify(file, sources, types, graph)) {
       const group = groups.get(rule.name) ?? { check: rule.check, files: [] };
       group.files.push({ filename: file.filename, reason, confidence });
       groups.set(rule.name, group);

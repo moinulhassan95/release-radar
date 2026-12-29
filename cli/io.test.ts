@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildReport } from "../src/report";
-import { saveReport } from "./io";
+import { reportPath, saveReport } from "./io";
 import { reportSchema } from "./validate";
 
 test("export redacts a canary, validates the document and never overwrites a file", () => {
@@ -35,4 +35,19 @@ test("export redacts a canary, validates the document and never overwrites a fil
     vi.unstubAllEnvs();
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test("automatic paths include normalized repository, refs, mode and UTC milliseconds", () => {
+  const time = new Date("2026-12-29T08:23:31.443Z");
+  const sha = "1234567890abcdef".repeat(2) + "12345678";
+  expect(reportPath("https://github.com/team/mobile.git", "release/v1", sha, "full", time))
+    .toBe(`reports/team_mobile_release-v1_to_${sha}_full_2026-12-29T08-23-31.443Z.json`);
+  expect(reportPath("team/mobile", "v1", "v2", "smart", time))
+    .toBe("reports/team_mobile_v1_to_v2_smart_2026-12-29T08-23-31.443Z.json");
+});
+
+test("long refs stay in one portable filename", () => {
+  const path = reportPath("team/" + "a".repeat(100), "a/b".repeat(100), "c/d".repeat(100), "standard");
+  expect(path.split("/")).toHaveLength(2);
+  expect(path.split("/")[1].length).toBeLessThan(256);
 });

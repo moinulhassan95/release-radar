@@ -30,7 +30,9 @@ Choose **Export JSON** after analysis finishes to download the complete comparis
 
 Choose **Import JSON** and select a version 1.0 report up to 10 MB. Smart and Full reports open in **Compare**. Switch to **Deterministic** or **AI-assisted** to focus on one result. Standard reports open in **Deterministic**. Expand a file to see evidence and tests.
 
-**AI added** shows categories unique to AI. **Possible AI misses** shows rule categories missing from AI results on reviewed files. **Agreed** counts matching categories. Each category counts once per file. These differences cannot identify a feature both methods missed. Review conflicts manually. **Back to comparison** returns to the live comparison.
+Start with **What to test**. Expand a feature and check off each scenario as you verify it. Progress stays in memory for this report only. It is excluded from JSON exports. Follow the evidence link to see the affected files, confidence and code behind a check.
+
+**AI added** shows files with categories unique to AI. **Rules only** shows files with a rule match AI did not confirm after review. **Agreed** shows files with matching categories. A file can appear in multiple groups. **Needs review** identifies unresolved files. Use **Not reviewed by AI** to inspect gaps in coverage. Neither method can establish that every affected feature was found.
 
 The file stays in your browser. Importing an existing report makes no AI request and incurs no API charge. The website loads its public demo independently.
 

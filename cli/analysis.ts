@@ -1,3 +1,6 @@
+import type { Report } from "../src/importReport";
+import { ZodError } from "zod";
+import { callerIndex } from "../src/callers";
 import {
   analysisInfo,
   buildReport,
@@ -7,12 +10,13 @@ import {
 import { dependencyIndex, type Sources } from "../src/context";
 import { eligible, excerpt, redact } from "./prompt";
 import { model, type Ask } from "./openai";
-import { validateAnswer } from "./validate";
+import { evidenceLines, FindingError, validateAnswer } from "./validate";
 
 export type Options = {
   mode: "standard" | "smart" | "full";
-  maxFiles: number;
+  maxFiles?: number;
   maxChars: number;
+  previous?: Report;
 };
 
 export async function analyze(
@@ -31,6 +35,7 @@ export async function analyze(
   }
   info.model = model;
   const types = dependencyIndex(sources);
+  const graph = callerIndex(sources);
   const candidates = data.files
     .filter(eligible)
     .map((file) => {
@@ -52,33 +57,59 @@ export async function analyze(
     })
     .filter((item) => options.mode === "full" || item.priority < 2)
     .sort((a, b) => a.priority - b.priority);
-  const selected = candidates.slice(0, options.maxFiles);
+  const limit = options.maxFiles ?? (options.mode === "smart" ? 10 : candidates.length);
+  const selected = candidates.slice(0, limit);
   info.selected = selected.map((item) => item.file.filename);
   info.skipped = candidates
-    .slice(options.maxFiles)
+    .slice(limit)
     .map((item) => item.file.filename);
   const suggestions: Suggestion[] = [];
-  if (!ask)
+  const previous = options.previous;
+  if (previous) {
+    const prior = previous.analysis;
+    const reviewed = new Set(prior.reviewed);
+    if (!data.baseSha || !data.headSha || previous.repository !== data.repo ||
+        previous.comparison.baseSha !== data.baseSha || previous.comparison.headSha !== data.headSha ||
+        prior.model !== model || prior.mode !== options.mode ||
+        reviewed.size !== prior.reviewed.length ||
+        prior.reviewed.some(path => !info.selected.includes(path)) ||
+        previous.suggestions.some(item => !reviewed.has(item.filename))) {
+      throw Error("Resume mismatch");
+    }
+    info.reviewed = [...prior.reviewed];
+    info.inputTokens = prior.inputTokens;
+    info.outputTokens = prior.outputTokens;
+    info.cachedTokens = prior.cachedTokens;
+    suggestions.push(...previous.suggestions);
+  }
+  const remaining = selected.filter(({ file }) => !info.reviewed.includes(file.filename));
+  if (!ask && remaining.length)
     info.errors.push("Missing OPENAI_API_KEY. Deterministic results retained.");
   if (ask) {
-    for (const [index, { file, rules }] of selected.entries()) {
-      const input = excerpt(file, sources, options.maxChars, types);
+    let consecutiveFailures = 0;
+    for (const [index, { file, rules }] of remaining.entries()) {
+      const input = excerpt(file, sources, options.maxChars, types, graph);
       try {
+        const ids = [...evidenceLines(input.patch).keys()].slice(0, 250);
         const result = await ask(
           JSON.stringify({
             ...input,
+            patch: input.patch.split("\n").map((line, i) => ids.includes("#" + (i + 1)) ? "#" + (i + 1) + " " + line : line).join("\n"),
             rules: rules.map((r) => ({ ...r, reason: redact(r.reason) })),
           }),
+          ids,
         );
         info.inputTokens += result.input;
         info.cachedTokens += result.cached;
         info.outputTokens += result.output;
+        if (result.incomplete) throw Error("Incomplete response");
         const answer =
           typeof result.answer === "string"
             ? JSON.parse(result.answer)
             : result.answer;
         suggestions.push(...validateAnswer(answer, file.filename, input.patch));
         info.reviewed.push(file.filename);
+        consecutiveFailures = 0;
       } catch (error) {
         const status =
           error instanceof Error &&
@@ -86,15 +117,18 @@ export async function analyze(
           typeof error.status === "number"
             ? error.status
             : 0;
-        info.errors.push(
-          file.filename +
-            (status
-              ? " · API error " + status
-              : " · Request failed or invalid output"),
-        );
-        if ([401, 403, 429].includes(status) || info.errors.length >= 3) break;
+        const reason = status ? "API error " + status
+          : error instanceof ZodError ? "Invalid response structure"
+          : error instanceof SyntaxError ? "Invalid response JSON"
+          : error instanceof Error && error.message === "Incomplete response" ? "Incomplete model response"
+          : error instanceof FindingError ? error.message
+          : "Request failed before a usable response";
+        info.errors.push(file.filename + " · " + reason);
+        // Invalid findings are local to this file. Stop only on service failures.
+        consecutiveFailures = reason.startsWith("Request failed") || status ? consecutiveFailures + 1 : 0;
+        if ([401, 403, 429].includes(status) || consecutiveFailures >= 3) break;
       }
-      onProgress?.(index + 1, selected.length);
+      onProgress?.(index + 1, remaining.length);
     }
   }
   if (info.errors.length)
@@ -106,6 +140,6 @@ export async function analyze(
       info.cachedTokens * 0.1 +
       info.outputTokens * 1.6) /
     1e6;
-  info.elapsedMs = Date.now() - start;
+  info.elapsedMs = (previous?.analysis.elapsedMs ?? 0) + Date.now() - start;
   return buildReport(data, sources, info, suggestions);
 }
