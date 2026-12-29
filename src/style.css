@@ -277,3 +277,16 @@ details ul {
     gap: 14px;
   }
 }
+
+.report-views button:disabled {
+  color: #57657b;
+  background: #f4f6fa;
+  cursor: default;
+}
+@media (max-width: 510px) {
+  .report-views button {
+    flex: 1;
+    font-size: 12px;
+    padding: 6px;
+  }
+}

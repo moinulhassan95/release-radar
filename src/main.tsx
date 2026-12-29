@@ -48,6 +48,7 @@ function download(json: string, name: string) {
 
 function App() {
   const picker = useRef<HTMLInputElement>(null);
+  const [importId, setImportId] = useState(0);
   const [imported, setImported] = useState<Report>();
   const [importError, setImportError] = useState("");
 
@@ -55,6 +56,7 @@ function App() {
     setImportError("");
     try {
       setImported(await readReport(file));
+      setImportId(id => id + 1);
     } catch (error) {
       setImportError(error instanceof Error ? error.message : "Unable to read report.");
     }
@@ -174,7 +176,7 @@ function App() {
           <button onClick={() => { setImported(undefined); setImportError(""); }}>← Back to comparison</button>
           <button onClick={() => download(JSON.stringify(imported, null, 2) + "\n", "release-radar-report.json")}>Export JSON</button>
         </div>
-        <ImportedReport report={imported} />
+        <ImportedReport key={importId} report={imported} />
       </> : <>
       <h1>Compare releases</h1>
       <p>

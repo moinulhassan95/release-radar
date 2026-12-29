@@ -1,6 +1,8 @@
+import { useMemo, useState } from "react";
+import { compareReport } from "./compareReport";
 import type { Report } from "./importReport";
 
-const labels = { combined: "Agrees with rules", conflicting: "Differs from rules", "ai-assisted": "AI suggestion" };
+const views = ["Deterministic", "AI-assisted", "Compare"] as const;
 
 export function ImportedReport({ report }: { report: Report }) {
   const { analysis, comparison, coverage, files, suggestions } = report;
@@ -8,6 +10,9 @@ export function ImportedReport({ report }: { report: Report }) {
   const selected = new Set(analysis.selected);
   const pending = new Set(report.needsReview);
   const standard = analysis.mode === "standard";
+  const [view, setView] = useState<typeof views[number]>(standard ? "Deterministic" : "Compare");
+  const rows = useMemo(() => compareReport(report), [report]);
+  const compare = view === "Compare";
   return (
     <article className="[overflow-wrap:anywhere]">
       <h1>Imported report</h1>
@@ -34,21 +39,34 @@ export function ImportedReport({ report }: { report: Report }) {
       </section>
       <section>
         <h2>Feature classification and regression tests</h2>
-        <p>Check AI suggestions against the evidence before relying on them.</p>
+        <div role="group" aria-label="Report view" className="sources report-views">
+          {views.map(name => (
+            <button key={name} aria-pressed={name === view} onClick={() => setView(name)}
+              disabled={standard && name !== "Deterministic"}>{name}</button>
+          ))}
+        </div>
+        {compare && <div className="mb-5" aria-live="polite">
+          <div className="flex flex-wrap gap-2 font-semibold">
+            <b className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-800">AI added · {rows.flatMap(row => row.added).length}</b>
+            <b className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">Possible AI misses · {rows.flatMap(row => row.missed).length}</b>
+            <b className="rounded-lg bg-slate-100 px-3 py-2">Agreed · {rows.flatMap(row => row.agreed).length}</b>
+          </div>
+          <p className="mt-2 text-sm">Counts are per file and category. A possible miss is a rule match AI didn’t identify in a reviewed file. Either result can be wrong.</p>
+          {files.length > reviewed.size && <p className="text-sm">{files.length - reviewed.size} files without AI review excluded from misses.</p>}
+        </div>}
         {!files.length && <p>No files changed.</p>}
-        {files.map(({ filename, additions, deletions }, index) => {
-          const rules = report.features.flatMap(group => {
-            const match = group.files.find(file => file.filename === filename);
-            return match ? [{ ...match, category: group.category, check: group.check }] : [];
-          });
-          const findings = suggestions.filter(item => item.filename === filename);
+        {rows.map(({ filename, additions, deletions, rules, findings, missed, added, agreed }, index) => {
           return (
-            <details key={filename} open={index === 0 || findings.length > 0}>
+            <details key={filename} open={index === 0 || findings.length > 0 || missed.length > 0}>
               <summary>{filename} · +{additions} −{deletions}
-                {pending.has(filename) && " · Needs review"}
-                {findings.some(item => item.source === "conflicting") && " · Conflict"}
+                {view !== "AI-assisted" && (compare ? pending.has(filename) : rules.some(rule => rule.category === "Needs review")) && " · Needs review"}
+                {compare && added.length > 0 && <span className="block text-emerald-800">AI added · {added.join(", ")}</span>}
+                {compare && missed.length > 0 && <span className="block text-amber-900">Possible AI miss · {missed.join(", ")}</span>}
+                {compare && agreed.length > 0 && <span className="block text-slate-700">Agreed · {agreed.join(", ")}</span>}
+                {compare && findings.some(item => item.source === "conflicting") && " · Conflict"}
               </summary>
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className={compare ? "grid gap-3 md:grid-cols-2" : "grid gap-3"}>
+                {view !== "AI-assisted" && (
                 <div className="rounded-xl bg-slate-50 p-4">
                   <h3 className="font-bold text-slate-700">Deterministic rules</h3>
                   {!rules.length && <p>No rule matched.</p>}
@@ -59,14 +77,16 @@ export function ImportedReport({ report }: { report: Report }) {
                     <p><b>Test</b> · {rule.check}</p>
                   </div>)}
                 </div>
+                )}
+                {view !== "Deterministic" && (
                 <div className="rounded-xl bg-blue-50 p-4">
                   <h3 className="font-bold text-blue-800">AI-assisted</h3>
-                  {!findings.length && <p>{standard ? "AI was off." : reviewed.has(filename)
+                  {!findings.length && <p>{reviewed.has(filename)
                     ? "Reviewed without a suggestion." : selected.has(filename)
                     ? "Review incomplete." : "Not selected for AI review."}</p>}
                   {findings.map((item, i) => <div key={i} className="mt-3">
                     <strong>{item.category} · {item.subFeature}</strong>
-                    <p>{labels[item.source]} · {item.confidence} confidence{item.proposed && " · Proposed category"}</p>
+                    <p>{item.confidence} confidence{item.proposed && " · Proposed category"}</p>
                     <p>{item.impact}</p>
                     <code className="block whitespace-pre-wrap text-xs">{item.evidence}</code>
                     {item.tests.map((test, j) => <div key={j} className="mt-3">
@@ -75,6 +95,7 @@ export function ImportedReport({ report }: { report: Report }) {
                     </div>)}
                   </div>)}
                 </div>
+                )}
               </div>
             </details>
           );

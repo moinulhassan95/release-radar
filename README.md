@@ -28,7 +28,9 @@ Choose **Export JSON** after analysis finishes to download the complete comparis
 
 ## Review a saved report
 
-Choose **Import JSON** and select a version 1.0 report up to 10 MB. Expand a file to compare rule evidence and regression checks with any AI suggestions, impact and expected outcomes. Review conflicts manually. **Back to comparison** returns to the live comparison.
+Choose **Import JSON** and select a version 1.0 report up to 10 MB. Smart and Full reports open in **Compare**. Switch to **Deterministic** or **AI-assisted** to focus on one result. Standard reports open in **Deterministic**. Expand a file to see evidence and tests.
+
+**AI added** shows categories unique to AI. **Possible AI misses** shows rule categories missing from AI results on reviewed files. **Agreed** counts matching categories. Each category counts once per file. These differences cannot identify a feature both methods missed. Review conflicts manually. **Back to comparison** returns to the live comparison.
 
 The file stays in your browser. Importing an existing report makes no AI request and incurs no API charge. The website loads its public demo independently.
 
