@@ -1,5 +1,7 @@
 # Release Radar
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 Release Radar helps release captains and QA teams turn a public GitHub comparison into a regression checklist. Compare tags or commits, inspect the code behind a feature match and track the checks you complete. The free browser review works without an account or an AI key.
 
 [Open Release Radar](https://moinulhassan95.github.io/release-radar/)
@@ -145,3 +147,11 @@ The CLI prints a timestamped JSON path under `reports/`. Open [Release Radar](ht
 
 - [Classification rules, confidence levels, and source limits](docs/classification.md)
 - [Testing and evaluation](docs/testing.md)
+
+## Contributing
+
+See the [contribution guide](CONTRIBUTING.md) to report a missed feature, suggest a regression check or submit a pull request.
+
+## License
+
+Released under the [MIT License](LICENSE). Copyright © 2026 Muhammad Moin Ul Hassan.
